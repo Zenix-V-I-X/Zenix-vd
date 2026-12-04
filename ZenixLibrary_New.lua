@@ -508,6 +508,7 @@ local function ZenixStripDecor(s)
 	t = t:gsub("​", "")
 	t = t:gsub("‌", "")
 	t = t:gsub("‏", "")
+	t = t:gsub("^عنوان%-%s*", "")
 	t = t:gsub("^%s+", "")
 	t = t:gsub("%s+$", "")
 	return t
@@ -4061,12 +4062,9 @@ function CreateTab(TabName, Extra, IsDev)
 	local function GetPlayerAvatar(plr)
 		if not plr then return "rbxthumb://type=Asset&id=118443343763821&w=420&h=420" end
 		if AvatarCache[plr.UserId] then return AvatarCache[plr.UserId] end
-		local thumb = nil
-		pcall(function() thumb = Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size420x420) end)
-		if type(thumb) == "string" and thumb ~= "" then AvatarCache[plr.UserId] = thumb return thumb end
-		local fallback = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(plr.UserId) .. "&w=420&h=420"
-		AvatarCache[plr.UserId] = fallback
-		return fallback
+		local url = "rbxthumb://type=AvatarHeadShot&id=" .. tostring(plr.UserId) .. "&w=420&h=420"
+		AvatarCache[plr.UserId] = url
+		return url
 	end
 	function Tab:AddDropdown(Configs, Extra1, Extra2)
 		if type(Configs) == "string" then
@@ -4106,7 +4104,7 @@ function CreateTab(TabName, Extra, IsDev)
 		local btn = ButtonFrame(Page, titleBi, descBi, UDim2.new(1, -132), nil, nil)
 		local valueBtn = Create("TextButton", {
 			Parent = btn,
-			Size = UDim2.new(0, 84, 0, 22),
+			Size = UDim2.new(0, 122, 0, 26),
 			Position = UDim2.new(1, -8, 0.5, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
 			Text = OptText(selected),
@@ -4120,8 +4118,34 @@ function CreateTab(TabName, Extra, IsDev)
 		})
 		redzlib.Elements["Corner"](valueBtn, UDim.new(0, 6))
 		ApplyMetallicBorder(valueBtn, 1.4)
+		local valueAvatar = Instance.new("ImageLabel")
+		valueAvatar.Name = "ValueAvatar"
+		valueAvatar.Size = UDim2.new(0, 18, 0, 18)
+		valueAvatar.Position = UDim2.new(0, 4, 0.5, 0)
+		valueAvatar.AnchorPoint = Vector2.new(0, 0.5)
+		valueAvatar.BackgroundTransparency = 1
+		valueAvatar.ScaleType = Enum.ScaleType.Crop
+		valueAvatar.ZIndex = 17
+		valueAvatar.Visible = false
+		valueAvatar.Parent = valueBtn
+		Instance.new("UICorner", valueAvatar).CornerRadius = UDim.new(1, 0)
+		local function updateValueBtn()
+			local selPlr = nil
+				pcall(function() selPlr = FindPlayerForOpt(selected) end)
+				if type(selected) == "string" and (selected == "على نفسك" or selected == "على نفسي" or selected == "self" or selected == "نفسي" or selected == "Yourself") then selPlr = LocalPlayer end
+				if selPlr then
+					valueAvatar.Image = GetPlayerAvatar(selPlr)
+					valueAvatar.Visible = true
+					valueBtn.Text = "  " .. (selPlr.DisplayName or selPlr.Name)
+					valueBtn.TextXAlignment = Enum.TextXAlignment.Left
+				else
+					valueAvatar.Visible = false
+					valueBtn.TextXAlignment = Enum.TextXAlignment.Center
+					valueBtn.Text = OptText(selected)
+				end
+			end
 		SafeInsert(localizationTargets, function()
-			if valueBtn.Parent then valueBtn.Text = OptText(selected) end
+			if valueBtn.Parent then pcall(updateValueBtn) end
 		end)
 		local dropdownHolder = Create("TextButton", {
 			Parent = ScreenGuiHub,
@@ -4136,7 +4160,7 @@ function CreateTab(TabName, Extra, IsDev)
 		local dropdownFrame = Create("Frame", {
 			Parent = dropdownHolder,
 			Name = "DropdownFrame",
-			Size = UDim2.new(0, 180, 0, 120),
+			Size = UDim2.new(0, 235, 0, 120),
 			BackgroundColor3 = ThemeColors.DarkPanel,
 			BackgroundTransparency = 0.05,
 			AnchorPoint = Vector2.new(0, 0),
@@ -4174,13 +4198,15 @@ function CreateTab(TabName, Extra, IsDev)
 			end
 			return nil
 		end
-		local function dropdownHeight(count) local total = 8 for _, o in ipairs(options) do local p = FindPlayerForOpt(o) total = total + (p and 36 or 24) + 4 end return math.clamp(total, 40, 216) end
+		local function dropdownHeight(count) local total = 8 for _, o in ipairs(options) do local p = nil pcall(function() p = FindPlayerForOpt(o) end) if not p and type(o) == "string" and (o == "على نفسك" or o == "على نفسي" or o == "self" or o == "نفسي" or o == "Yourself") then p = LocalPlayer end total = total + (p and 40 or 26) + 4 end return math.clamp(total, 44, 240) end
 		local function refresh(opts)
 			for _, child in ipairs(dropdownScroll:GetChildren()) do if child:IsA("TextButton") then child:Destroy() end end
 			for _, opt in ipairs(opts) do
 				local isSel = OptText(opt) == OptText(selected)
-				local plr = FindPlayerForOpt(opt)
-				local cardH = plr and 36 or 24
+				local plr = nil
+				pcall(function() plr = FindPlayerForOpt(opt) end)
+				if not plr and type(opt) == "string" and (opt == "على نفسك" or opt == "على نفسي" or opt == "self" or opt == "نفسي" or opt == "Yourself") then plr = LocalPlayer end
+				local cardH = plr and 40 or 26
 				local b = Create("TextButton", dropdownScroll, {
 					Size = UDim2.new(1, 0, 0, cardH),
 					Text = "",
@@ -4194,7 +4220,7 @@ function CreateTab(TabName, Extra, IsDev)
 				})
 				if plr then
 					local av = Instance.new("ImageLabel")
-					av.Size = UDim2.new(0, 24, 0, 24)
+					av.Size = UDim2.new(0, 30, 0, 30)
 					av.Position = UDim2.new(0, 4, 0.5, 0)
 					av.AnchorPoint = Vector2.new(0, 0.5)
 					av.BackgroundTransparency = 1
@@ -4205,8 +4231,8 @@ function CreateTab(TabName, Extra, IsDev)
 					Instance.new("UICorner", av).CornerRadius = UDim.new(1, 0)
 					local nickLbl = Create("TextLabel", {
 						Parent = b,
-						Size = UDim2.new(1, -34, 0, 14),
-						Position = UDim2.new(0, 32, 0, 4),
+						Size = UDim2.new(1, -40, 0, 15),
+						Position = UDim2.new(0, 38, 0, 4),
 						BackgroundTransparency = 1,
 						Text = plr.DisplayName or plr.Name,
 						TextColor3 = isSel and ThemeColors.PureWhite or Theme["Color Text"],
@@ -4219,8 +4245,8 @@ function CreateTab(TabName, Extra, IsDev)
 					})
 					local userLbl = Create("TextLabel", {
 						Parent = b,
-						Size = UDim2.new(1, -34, 0, 12),
-						Position = UDim2.new(0, 32, 0, 18),
+						Size = UDim2.new(1, -40, 0, 13),
+						Position = UDim2.new(0, 38, 0, 19),
 						BackgroundTransparency = 1,
 						Text = "@" .. plr.Name,
 						TextColor3 = ThemeColors.LightGray,
@@ -4254,7 +4280,7 @@ function CreateTab(TabName, Extra, IsDev)
 				SafeConnect(b.MouseLeave, function() if b:GetAttribute("OptValue") ~= OptText(selected) then Tween(b, { BackgroundColor3 = ThemeColors.ButtonNormal }, 0.12) end end)
 				SafeConnect(b.Activated, function()
 					selected = opt
-					valueBtn.Text = OptText(opt)
+					pcall(updateValueBtn)
 					dropdownHolder.Visible = false
 					for _, other in ipairs(dropdownScroll:GetChildren()) do
 						if other:IsA("TextButton") then
@@ -4268,7 +4294,8 @@ function CreateTab(TabName, Extra, IsDev)
 			end
 			dropdownFrame.Size = UDim2.new(0, 180, 0, dropdownHeight(#opts))
 		end
-		refresh(options)
+		pcall(refresh, options)
+		pcall(updateValueBtn)
 		local function placeDropdown()
 			local scale = ScreenGuiHub.Scale and ScreenGuiHub.Scale.Scale or 1
 			local guiX = ScreenGuiHub.AbsoluteSize.X / scale
@@ -4293,7 +4320,7 @@ function CreateTab(TabName, Extra, IsDev)
 		local function AutoRefreshPlayers()
 			local isPlayerDrop = isPlayerDropdown
 			if not isPlayerDrop then
-				for _, o in ipairs(options) do if FindPlayerForOpt(o) then isPlayerDrop = true break end end
+				for _, o in ipairs(options) do local okF, found = pcall(FindPlayerForOpt, o) if okF and found then isPlayerDrop = true break end end
 			end
 			if not isPlayerDrop then
 				local tAr = ZenixStripDecor(titleBi.ar or "")
@@ -4317,16 +4344,16 @@ function CreateTab(TabName, Extra, IsDev)
 						if not hadEmpty then table.insert(newOpts, (currentLang == "en" and "No players" or "لا يوجد لاعبين")) end
 					end
 				end
-				if #newOpts > 0 then options = newOpts refresh(newOpts) end
+				if #newOpts > 0 then options = newOpts pcall(refresh, newOpts) end
 				return true
 			end
 			if type(refreshCb) == "function" then pcall(refreshCb, dropdownObj) return true end
 			return false
 		end
 		local function openDropdown()
-			AutoRefreshPlayers()
+			pcall(AutoRefreshPlayers)
 			closeAllDropdowns()
-			dropdownFrame.Size = UDim2.new(0, 180, 0, dropdownHeight(#options))
+			dropdownFrame.Size = UDim2.new(0, 235, 0, dropdownHeight(#options))
 			dropdownHolder.Visible = true
 			task.defer(placeDropdown)
 		end
@@ -4339,10 +4366,10 @@ function CreateTab(TabName, Extra, IsDev)
 				local stillValid = false
 				for _, o in ipairs(opts) do if OptText(o) == OptText(selected) then stillValid = true break end end
 				if not stillValid then selected = opts[1] or "" end
-				refresh(opts)
-				valueBtn.Text = OptText(selected)
+				pcall(refresh, opts)
+				if type(updateValueBtn) == "function" then pcall(updateValueBtn) else valueBtn.Text = OptText(selected) end
 			elseif isPlayerDropdown then
-				AutoRefreshPlayers()
+				pcall(AutoRefreshPlayers)
 			elseif type(refreshCb) == "function" then refreshCb(dropdownObj) end
 		end
 		function dropdownObj:SetOptions(opts) dropdownObj:Refresh(opts) end
