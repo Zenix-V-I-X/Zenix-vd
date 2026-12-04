@@ -498,6 +498,21 @@ local function ResolveBilingual(primary, translationParam)
 	return { ar = tostring(ar), en = tostring(en) }
 end
 
+local function ZenixStripDecor(s)
+	if type(s) ~= "string" then return "" end
+	local t = s
+	t = t:gsub("•", "")
+	t = t:gsub("﴿", "")
+	t = t:gsub("﴾", "")
+	t = t:gsub("ـ", "")
+	t = t:gsub("​", "")
+	t = t:gsub("‌", "")
+	t = t:gsub("‏", "")
+	t = t:gsub("^%s+", "")
+	t = t:gsub("%s+$", "")
+	return t
+end
+
 local function BindBilingual(label, bilingual, keepPlace)
 	if not label or not bilingual then return end
 	local function update()
@@ -3991,8 +4006,8 @@ function CreateTab(TabName, Extra, IsDev)
 		elseif type(Configs) == "table" and type(Extra1) == "function" then Configs.Callback = Configs.Callback or Extra1 end
 		local nameRaw = Configs[1] or Configs.Title or Configs.Name or D().defTextBox
 		local default = Configs[2] or Configs.Default or ""
-		local placeholderRaw = Configs.Placeholder or Configs.PlaceholderText or D().placeholderWrite
-		local placeholderTrans = Configs.PlaceholderTranslation or Configs.Translation
+		local placeholderRaw = Configs.Placeholder or Configs.PlaceholderText or Configs[3] or D().placeholderWrite
+		local placeholderTrans = Configs.PlaceholderTranslation
 		local cb = Configs.Callback or Configs[4] or function() end
 		if type(Configs[4]) == "function" then cb = Configs[4] end
 		local nameBi = ResolveBilingual(nameRaw, Configs.Translation or Configs.En)
@@ -4065,6 +4080,8 @@ function CreateTab(TabName, Extra, IsDev)
 		elseif type(Configs) == "table" and type(Extra1) == "function" then Configs.Callback = Configs.Callback or Extra1 end
 		local titleRaw = Configs.Title or Configs[1] or D().defDropdown
 		local options = Configs.Options or Configs[2] or {}
+		local optionsEn = Configs.OptionsEn or Configs.OptionsEnglish or nil
+		local isPlayerDropdown = Configs.IsPlayerDropdown == true or Configs.PlayerDropdown == true or Configs.Players == true
 		local cb = Configs.Callback or function() end
 		local refreshCb = Configs.Refresh or Configs.RefreshCallback
 		local function OptText(opt)
@@ -4072,7 +4089,15 @@ function CreateTab(TabName, Extra, IsDev)
 				local bi = ResolveBilingual(opt, nil)
 				return (currentLang == "ar" and bi.ar or bi.en) or ""
 			end
-			return tostring(opt)
+			local s = tostring(opt)
+			if currentLang == "en" and type(optionsEn) == "table" then
+				for i, o in ipairs(options) do
+					if tostring(o) == s and type(optionsEn[i]) == "string" and optionsEn[i] ~= "" then
+						return optionsEn[i]
+					end
+				end
+			end
+			return s
 		end
 		local selected = options[1] or ""
 		local dropdownObj = {}
@@ -4141,7 +4166,7 @@ function CreateTab(TabName, Extra, IsDev)
 		local function FindPlayerForOpt(opt)
 			local txt = OptText(opt)
 			for _, plr in ipairs(Players:GetPlayers()) do
-				if plr.Name == txt or plr.DisplayName == txt or ("@" .. plr.Name) == txt or string.find(txt, plr.Name) or string.find(txt, plr.DisplayName) then return plr end
+				if plr.Name == txt or plr.DisplayName == txt or ("@" .. plr.Name) == txt or (type(plr.Name) == "string" and txt ~= "" and string.find(txt, plr.Name, 1, true)) or (type(plr.DisplayName) == "string" and txt ~= "" and string.find(txt, plr.DisplayName, 1, true)) then return plr end
 			end
 			if type(opt) == "table" then
 				if opt.Player then return opt.Player end
@@ -4266,19 +4291,32 @@ function CreateTab(TabName, Extra, IsDev)
 			dropdownFrame.Position = UDim2.fromOffset(x, y)
 		end
 		local function AutoRefreshPlayers()
-			local isPlayerDrop = false
-			for _, o in ipairs(options) do if FindPlayerForOpt(o) then isPlayerDrop = true break end end
+			local isPlayerDrop = isPlayerDropdown
 			if not isPlayerDrop then
-				local t = OptText(titleRaw)
-				if string.find(t, "لاعب") or string.find(t, "الاعب") or string.find(t, "ضحية") or string.find(t, "Player") or string.find(t, "الضحيه") then isPlayerDrop = true end
+				for _, o in ipairs(options) do if FindPlayerForOpt(o) then isPlayerDrop = true break end end
+			end
+			if not isPlayerDrop then
+				local tAr = ZenixStripDecor(titleBi.ar or "")
+				local tEn = ZenixStripDecor(titleBi.en or "")
+				local function hasKw(t, kw) return t ~= "" and string.find(t, kw, 1, true) ~= nil end
+				if hasKw(tAr, "لاعب") or hasKw(tAr, "ضحية") or hasKw(tAr, "ضحيه") or hasKw(tAr, "مين") or hasKw(tEn, "Player") or hasKw(tEn, "Victim") or hasKw(tEn, "Target") then isPlayerDrop = true end
 			end
 			if isPlayerDrop and type(refreshCb) == "function" then pcall(refreshCb, dropdownObj) return true end
 			if isPlayerDrop then
 				local newOpts = {}
 				local hasSelf = false
-				for _, o in ipairs(options) do local txt = OptText(o) if txt == "على نفسك" or txt == "على نفسي" or txt == "self" or txt == "نفسي" then hasSelf = true table.insert(newOpts, o) break end end
-				if not hasSelf then for _, o in ipairs(options) do local txt = OptText(o) if txt == "لا يوجد لاعبين" or txt == "لا توجد" then table.insert(newOpts, o) break end end end
-				for _, plr in ipairs(Players:GetPlayers()) do if plr.Name ~= LocalPlayer.Name then table.insert(newOpts, plr.Name) end end
+				for _, o in ipairs(options) do local txt = OptText(o) if txt == "على نفسك" or txt == "على نفسي" or txt == "self" or txt == "نفسي" or txt == "Yourself" then hasSelf = true table.insert(newOpts, o) break end end
+				local livePlayers = {}
+				for _, plr in ipairs(Players:GetPlayers()) do if plr.Name ~= LocalPlayer.Name then table.insert(livePlayers, plr.Name) end end
+				if #livePlayers > 0 then
+					for _, n in ipairs(livePlayers) do table.insert(newOpts, n) end
+				else
+					if not hasSelf then
+						local hadEmpty = false
+						for _, o in ipairs(options) do local txt = OptText(o) if txt == "لا يوجد لاعبين" or txt == "لا توجد" or txt == "No players" then hadEmpty = true table.insert(newOpts, o) break end end
+						if not hadEmpty then table.insert(newOpts, (currentLang == "en" and "No players" or "لا يوجد لاعبين")) end
+					end
+				end
 				if #newOpts > 0 then options = newOpts refresh(newOpts) end
 				return true
 			end
@@ -4296,7 +4334,15 @@ function CreateTab(TabName, Extra, IsDev)
 		SafeConnect(valueBtn.Activated, function() if dropdownHolder.Visible then dropdownHolder.Visible = false else openDropdown() end end)
 		SafeConnect(dropdownHolder.Activated, function() dropdownHolder.Visible = false end)
 		function dropdownObj:Refresh(opts)
-			if opts then options = opts refresh(opts) valueBtn.Text = OptText(opts[1] or "") selected = opts[1] or ""
+			if opts then
+				options = opts
+				local stillValid = false
+				for _, o in ipairs(opts) do if OptText(o) == OptText(selected) then stillValid = true break end end
+				if not stillValid then selected = opts[1] or "" end
+				refresh(opts)
+				valueBtn.Text = OptText(selected)
+			elseif isPlayerDropdown then
+				AutoRefreshPlayers()
 			elseif type(refreshCb) == "function" then refreshCb(dropdownObj) end
 		end
 		function dropdownObj:SetOptions(opts) dropdownObj:Refresh(opts) end
