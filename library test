@@ -1,4 +1,3 @@
-
 local ThemeColors = {
 	DeepBlack = Color3.fromRGB(0, 0, 0),
 	DarkPanel = Color3.fromRGB(10, 10, 10),
@@ -13,6 +12,120 @@ local ThemeColors = {
 	GoldDark = Color3.fromRGB(120, 90, 0),
 	GoldLight = Color3.fromRGB(230, 200, 100),
 }
+
+-- ============================================================
+-- ZENIX FIX v2 (separate file, NOT merged with intro)
+-- 1) Theme registry: ONE source of truth for colour.
+-- 2) Background: WindowBackground is the VISIBLE layer.
+-- 3) Language: library is source of truth after load.
+-- ============================================================
+local ZenixThemedInstances = {}
+local function ZenixMark(obj, role)
+	if not obj or not role then return obj end
+	pcall(function() obj:SetAttribute("ZenixThemeRole", role) end)
+	for _, e in ipairs(ZenixThemedInstances) do if e.obj == obj then e.role = role return obj end end
+	table.insert(ZenixThemedInstances, { obj = obj, role = role })
+	return obj
+end
+local UI_SKINS = {
+	{ id = "bw", name = "Black and white", arName = "أسود و أبيض", accent = Color3.fromRGB(255,255,255), mid = Color3.fromRGB(160,160,160), dark = Color3.fromRGB(40,40,40) },
+	{ id = "rb", name = "Red and black", arName = "أحمر و أسود", accent = Color3.fromRGB(244,63,94), mid = Color3.fromRGB(180,40,70), dark = Color3.fromRGB(60,10,20) },
+	{ id = "blood", name = "Blood and black", arName = "أحمر دم و أسود", accent = Color3.fromRGB(140,5,5), mid = Color3.fromRGB(220,15,15), dark = Color3.fromRGB(25,0,0) },
+	{ id = "bb", name = "Blue and black", arName = "أزرق و أسود", accent = Color3.fromRGB(59,130,246), mid = Color3.fromRGB(40,90,180), dark = Color3.fromRGB(10,20,50) },
+	{ id = "gb", name = "Green and black", arName = "أخضر و أسود", accent = Color3.fromRGB(34,197,94), mid = Color3.fromRGB(20,140,70), dark = Color3.fromRGB(8,30,16) },
+	{ id = "pb", name = "Purple and black", arName = "بنفسجي و أسود", accent = Color3.fromRGB(168,85,247), mid = Color3.fromRGB(120,50,200), dark = Color3.fromRGB(40,10,60) },
+	{ id = "yb", name = "Yellow and black", arName = "أصفر و أسود", accent = Color3.fromRGB(250,204,21), mid = Color3.fromRGB(200,160,20), dark = Color3.fromRGB(50,40,5) },
+	{ id = "ob", name = "Orange and black", arName = "برتقالي و أسود", accent = Color3.fromRGB(249,115,22), mid = Color3.fromRGB(200,80,15), dark = Color3.fromRGB(50,20,5) },
+}
+local COLOR_AUTO_SKIN = {
+	bw = 90515673559550,
+	rb = 76947110579522,
+	blood = 76947110579522,
+	bb = 100183879368454,
+	yb = 123285755167728,
+	ob = 129524707741828,
+	pb = 131504888738513,
+	gb = 133717598080524,
+}
+local SCRIPT_SKINS = {
+	78941429662312,
+	116564356655246, 117104800955092, 71286947775055, 104376025246265,
+	78600174095519, 94220520267479, 82483253471106, 129524707741828,
+	89937374181474, 109222847038667, 102263760499818, 121711186300454,
+	94795973364359, 123285755167728, 130364267025583, 124286848570131,
+	84945777697829, 133717598080524, 130551261715070, 74587754518164,
+	113844942419130, 130519420557790, 129524873541742, 97484988459142,
+	106877602207260, 100183879368454, 85272409415300, 93353796122362,
+	98168502931180, 107877924649640, 100961299456440, 77498272043144,
+	115668613836538, 97659757405770, 90363801376934, 102428579910410,
+	104395468794698,
+	115546808060232,
+}
+local currentUISkin = UI_SKINS[1]
+local autoSkinSelect = true
+local currentSkinId = SCRIPT_SKINS[1]
+local themedStrokes = {}
+local function RegisterThemedStroke(st)
+	if st then table.insert(themedStrokes, st) end
+	return st
+end
+local function SkinGradient()
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, currentUISkin.accent),
+		ColorSequenceKeypoint.new(0.5, currentUISkin.mid),
+		ColorSequenceKeypoint.new(1, currentUISkin.dark),
+	})
+end
+local function ZenixApplyToOne(obj, skin)
+	if not obj or not skin then return end
+	local role = nil
+	pcall(function() role = obj:GetAttribute("ZenixThemeRole") end)
+	if not role then return end
+	pcall(function()
+		if role == "accentStroke" or role == "notchAir" then
+			if obj:IsA("UIStroke") then
+				obj.Color = skin.accent
+				local g = obj:FindFirstChildOfClass("UIGradient")
+				if g then g.Color = SkinGradient() end
+			end
+		elseif role == "accentBg" then obj.BackgroundColor3 = skin.accent
+		elseif role == "accentMidBg" then obj.BackgroundColor3 = skin.mid
+		elseif role == "accentDarkBg" then obj.BackgroundColor3 = skin.dark
+		elseif role == "accentImage" then obj.ImageColor3 = skin.accent
+		elseif role == "innerLine" then obj.BackgroundColor3 = skin.accent
+		elseif role == "toggleTrack" then
+			local on = obj:GetAttribute("ToggleOn") == true
+			obj.BackgroundColor3 = on and skin.accent or Color3.fromRGB(50,50,50)
+		elseif role == "toggleDot" then
+			local p = obj.Parent
+			local on = p and p:GetAttribute("ToggleOn") == true
+			obj.BackgroundColor3 = on and Color3.fromRGB(255,255,255) or Color3.fromRGB(180,180,180)
+		elseif role == "sliderFill" then obj.BackgroundColor3 = skin.accent
+		elseif role == "sliderKnob" then obj.BackgroundColor3 = skin.accent
+		elseif role == "activeBar" then obj.BackgroundColor3 = skin.accent
+		elseif role == "autoToggleTrack" then obj.BackgroundColor3 = autoSkinSelect and skin.accent or Color3.fromRGB(60,60,60)
+		elseif role == "autoToggleDot" then obj.BackgroundColor3 = autoSkinSelect and Color3.fromRGB(255,255,255) or Color3.fromRGB(180,180,180)
+		elseif role == "glowGrad" then obj.Color = SkinGradient()
+		end
+	end)
+end
+local function ZenixRefreshAllThemed(skin)
+	skin = skin or currentUISkin
+	for i = #ZenixThemedInstances, 1, -1 do
+		local e = ZenixThemedInstances[i]
+		if not e or not e.obj or not e.obj.Parent then table.remove(ZenixThemedInstances, i)
+		else ZenixApplyToOne(e.obj, skin) end
+	end
+	for _, st in ipairs(themedStrokes) do
+		if st and st.Parent then ZenixApplyToOne(st, skin) end
+	end
+end
+local function ZenixSyncToggleVisual(toggle, dot)
+	if not toggle then return end
+	local on = toggle:GetAttribute("ToggleOn") == true
+	pcall(function() toggle.BackgroundColor3 = on and currentUISkin.accent or Color3.fromRGB(50,50,50) end)
+	if dot then pcall(function() dot.BackgroundColor3 = on and Color3.fromRGB(255,255,255) or Color3.fromRGB(180,180,180) end) end
+end
 
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -63,43 +176,35 @@ end
 
 local function ApplyMetallicBorder(parentElement, thickness)
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = ThemeColors.PureWhite
+	stroke.Color = currentUISkin and currentUISkin.accent or ThemeColors.PureWhite
 	stroke.Thickness = (thickness or 2.5) * 0.7
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.Parent = parentElement
 	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, ThemeColors.PureWhite),
-		ColorSequenceKeypoint.new(0.25, ThemeColors.MidGray),
-		ColorSequenceKeypoint.new(0.5, ThemeColors.DeepBlack),
-		ColorSequenceKeypoint.new(0.75, ThemeColors.MidGray),
-		ColorSequenceKeypoint.new(1, ThemeColors.PureWhite)
-	})
+	gradient.Color = SkinGradient()
 	gradient.Rotation = math.random(0, 359)
 	gradient.Parent = stroke
 	SafeInsert(activeGradients, gradient)
+	ZenixMark(stroke, "accentStroke")
+	RegisterThemedStroke(stroke)
 	return stroke, gradient
 end
 
 local function ApplyGoldBorder(parentElement, thickness)
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = ThemeColors.Gold
+	stroke.Color = currentUISkin and currentUISkin.accent or ThemeColors.Gold
 	stroke.Thickness = thickness or 2.5
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.Parent = parentElement
 	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, ThemeColors.GoldLight),
-		ColorSequenceKeypoint.new(0.25, ThemeColors.Gold),
-		ColorSequenceKeypoint.new(0.5, ThemeColors.GoldDark),
-		ColorSequenceKeypoint.new(0.75, ThemeColors.Gold),
-		ColorSequenceKeypoint.new(1, ThemeColors.GoldLight)
-	})
+	gradient.Color = SkinGradient()
 	gradient.Rotation = math.random(0, 359)
 	gradient.Parent = stroke
 	SafeInsert(activeGradients, gradient)
+	ZenixMark(stroke, "accentStroke")
+	RegisterThemedStroke(stroke)
 	return stroke, gradient
 end
 
@@ -316,9 +421,10 @@ local function StyleInteractive(frame)
 	frame.BackgroundColor3 = ThemeColors.ButtonNormal
 	if frame:IsA("GuiButton") then frame.AutoButtonColor = false end
 	local hovering = false
+	local function hoverColor() return currentUISkin and currentUISkin.dark or ThemeColors.ButtonHover end
 	SafeConnect(frame.MouseEnter, function()
 		hovering = true
-		Tween(frame, { BackgroundColor3 = ThemeColors.ButtonHover }, 0.16)
+		Tween(frame, { BackgroundColor3 = hoverColor() }, 0.16)
 	end)
 	SafeConnect(frame.MouseLeave, function()
 		hovering = false
@@ -326,7 +432,7 @@ local function StyleInteractive(frame)
 	end)
 	if frame:IsA("GuiButton") then
 		SafeConnect(frame.MouseButton1Down, function() Tween(frame, { BackgroundColor3 = ThemeColors.ButtonPress }, 0.08) end)
-		SafeConnect(frame.MouseButton1Up, function() Tween(frame, { BackgroundColor3 = hovering and ThemeColors.ButtonHover or ThemeColors.ButtonNormal }, 0.12) end)
+		SafeConnect(frame.MouseButton1Up, function() Tween(frame, { BackgroundColor3 = hovering and hoverColor() or ThemeColors.ButtonNormal }, 0.12) end)
 	end
 end
 
@@ -373,7 +479,7 @@ local function GetWorkspaceLanguageText()
 end
 
 local function DetectLanguageFromText(txt)
-	if type(txt) ~= "string" then return "ar" end
+	if type(txt) ~= "string" or txt == "" then return nil end
 	local low = string.lower(txt)
 	if string.find(low, "arab") or string.find(txt, "عربي") or string.find(txt, "عربى") or string.find(low, "arabic") then
 		return "ar"
@@ -381,7 +487,7 @@ local function DetectLanguageFromText(txt)
 	if string.find(low, "eng") or string.find(low, "english") then
 		return "en"
 	end
-	return "ar"
+	return nil
 end
 
 local function SetWorkspaceLanguage(code)
@@ -420,7 +526,7 @@ do
 		elseif low == "english" or low == "en" then currentLang = "en" end
 	end
 	local t = GetWorkspaceLanguageText()
-	if t then currentLang = DetectLanguageFromText(t) end
+	if t then local dl = DetectLanguageFromText(t) if dl then currentLang = dl end end
 	-- also honor translation-blocked / natural mode flags from intro
 	if rawget(_G, "ZENIX_TranslationBlocked") then
 		-- keep script language as chosen; do not force-translate English UI strings later
@@ -549,7 +655,8 @@ local function BindBilingual(label, bilingual, keepPlace)
 		else
 			label.Text = bilingual.en or ""
 		end
-		if label:GetAttribute("AlignByLang") then
+		pcall(function() label.FontFace = ZenixFontForText(label.Text) end)
+		if label:GetAttribute("AlignByLang") or label.TextXAlignment ~= Enum.TextXAlignment.Center then
 			if currentLang == "ar" then
 				label.TextXAlignment = Enum.TextXAlignment.Right
 			else
@@ -585,25 +692,50 @@ local function registerTranslation(label, titleText, translation)
 	BindBilingual(label, bi, true)
 end
 
+local ZenixApplyingLang = false
 local function ApplyLanguage(code)
 	if not Languages[code] then return end
+	if ZenixApplyingLang and currentLang == code then return end
+	ZenixApplyingLang = true
 	currentLang = code
+	pcall(function() _G.ZENIX_LANG = (code == "ar") and "Arabic" or "English" end)
 	for _, fn in ipairs(localizationTargets) do
 		pcall(fn)
 	end
 	if refreshLangMenuSelection then refreshLangMenuSelection() end
 	if ZenixApplyEnglishLayout then pcall(ZenixApplyEnglishLayout) end
 	pcall(ZenixRefreshFonts)
+	pcall(function()
+		if ScreenGuiHub then
+			for _, obj in ipairs(ScreenGuiHub:GetDescendants()) do
+				if obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox") then
+					if obj.TextXAlignment ~= Enum.TextXAlignment.Center then
+						if code == "ar" then obj.TextXAlignment = Enum.TextXAlignment.Right
+						else obj.TextXAlignment = Enum.TextXAlignment.Left end
+					end
+				end
+			end
+		end
+	end)
+	pcall(function() SetWorkspaceLanguage(code) end)
+	ZenixApplyingLang = false
 end
 
 SafeSpawn(function()
 	task.wait(1)
 	local function check()
+		if ZenixApplyingLang then return end
 		local t = GetWorkspaceLanguageText()
-		if t then
-			local lang = DetectLanguageFromText(t)
-			if lang ~= currentLang then ApplyLanguage(lang) end
+		local wsLang = t and DetectLanguageFromText(t) or nil
+		if not wsLang or wsLang == currentLang then return end
+		local g = rawget(_G, "ZENIX_LANG")
+		local gLang = nil
+		if type(g) == "string" then
+			local low = string.lower(g)
+			if low == "arabic" or low == "ar" then gLang = "ar"
+			elseif low == "english" or low == "en" then gLang = "en" end
 		end
+		if gLang == wsLang then ApplyLanguage(wsLang) end
 	end
 	local obj = workspace:FindFirstChild("Zenix dark joker language key")
 	if obj and obj:IsA("StringValue") then
@@ -618,18 +750,8 @@ SafeSpawn(function()
 		end
 	end)
 	while true do
-		task.wait(2)
+		task.wait(5)
 		pcall(check)
-		pcall(function()
-			local introLang = rawget(_G, "ZENIX_LANG")
-			if type(introLang) == "string" then
-				local low = string.lower(introLang)
-				local code = currentLang
-				if low == "arabic" or low == "ar" then code = "ar"
-				elseif low == "english" or low == "en" then code = "en" end
-				if code ~= currentLang then ApplyLanguage(code) end
-			end
-		end)
 	end
 end)
 
@@ -2307,11 +2429,12 @@ local function ButtonFrame(Container, Title, Description, HolderSize, Translatio
 	inner.Name = "JooInner"
 	inner.Size = UDim2.new(1, -2, 0, 1)
 	inner.Position = UDim2.new(0, 1, 0, 1)
-	inner.BackgroundColor3 = ThemeColors.PureWhite
+	inner.BackgroundColor3 = currentUISkin and currentUISkin.accent or ThemeColors.PureWhite
 	inner.BackgroundTransparency = 0.82
 	inner.BorderSizePixel = 0
 	inner.ZIndex = 15
 	inner.Parent = Frame
+	ZenixMark(inner, "innerLine")
 	StyleInteractive(Frame)
 	local LabelHolder = Create("Frame", Frame, {
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -2380,14 +2503,16 @@ local function CreateNotification(text, duration)
 	frame.Parent = gui
 	local topBorder = Instance.new("Frame")
 	topBorder.Size = UDim2.new(1, 0, 0, 2)
-	topBorder.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	topBorder.BackgroundColor3 = currentUISkin and currentUISkin.accent or Color3.fromRGB(255, 255, 255)
 	topBorder.BorderSizePixel = 0
 	topBorder.ZIndex = 101
 	topBorder.Parent = frame
+	ZenixMark(topBorder, "accentBg")
 	local progressBar = Instance.new("Frame")
 	progressBar.Size = UDim2.new(1, 0, 0, 3)
 	progressBar.Position = UDim2.new(0, 0, 1, -3)
-	progressBar.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+	progressBar.BackgroundColor3 = currentUISkin and currentUISkin.mid or Color3.fromRGB(200, 200, 200)
+	ZenixMark(progressBar, "accentMidBg")
 	progressBar.BorderSizePixel = 0
 	progressBar.ZIndex = 101
 	progressBar.Parent = frame
@@ -2616,19 +2741,18 @@ Create("UIGradient", GlowMid, {
 	})
 })
 local GlowStroke = Create("UIStroke", MainHubFrame, {
-	Color = ThemeColors.PureWhite,
+	Color = currentUISkin and currentUISkin.accent or ThemeColors.PureWhite,
 	Thickness = 7,
 	ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	LineJoinMode = Enum.LineJoinMode.Round,
 	Transparency = 0.55
 })
-Create("UIGradient", GlowStroke, {
+ZenixMark(GlowStroke, "accentStroke")
+local _glowStrokeGrad = Create("UIGradient", GlowStroke, {
 	Rotation = 90,
-	Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, ThemeColors.PureWhite),
-		ColorSequenceKeypoint.new(1, ThemeColors.DeepBlack)
-	})
+	Color = SkinGradient(),
 })
+ZenixMark(_glowStrokeGrad, "glowGrad")
 local WindowBackground = Create("ImageLabel", MainHubFrame, {
 	Name = "WindowBackground",
 	Size = UDim2.new(1, 0, 1, 0),
@@ -2727,18 +2851,16 @@ local Components = Create("Frame", MainHubFrame, {
 	ZIndex = 10
 })
 local Stroke = Create("UIStroke", MainHubFrame, {
-	Color = Color3.fromRGB(255, 255, 255),
+	Color = currentUISkin and currentUISkin.accent or Color3.fromRGB(255, 255, 255),
 	Thickness = 1.7,
 	ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 })
+ZenixMark(Stroke, "accentStroke")
 local StrokeGradient = Create("UIGradient", Stroke, {
-	Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
-		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 255, 255)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 0, 0))
-	}),
+	Color = SkinGradient(),
 	Rotation = 0
 })
+ZenixMark(StrokeGradient, "glowGrad")
 SafeInsert(activeGradients, StrokeGradient)
 redzlib.Elements["Gradient"](MainHubFrame, { Rotation = 45 })
 redzlib.Elements["Corner"](MainHubFrame)
@@ -2757,15 +2879,38 @@ ToggleButton.ClipsDescendants = false
 Instance.new("UICorner", ToggleButton).CornerRadius = UDim.new(0, 8)
 ApplyMetallicBorder(ToggleButton, 1.2)
 do
+	-- Notch-like halo around open/close button, same style as hub edges, follows colour
+	local toggleHalo = Instance.new("Frame")
+	toggleHalo.Name = "ToggleHalo"
+	toggleHalo.Size = UDim2.new(1, 10, 1, 10)
+	toggleHalo.Position = UDim2.new(0.5, 0, 0.5, 0)
+	toggleHalo.AnchorPoint = Vector2.new(0.5, 0.5)
+	toggleHalo.BackgroundTransparency = 1
+	toggleHalo.ZIndex = 49
+	toggleHalo.Parent = ToggleButton
+	Instance.new("UICorner", toggleHalo).CornerRadius = UDim.new(0, 14)
+	local haloStroke = Instance.new("UIStroke")
+	haloStroke.Color = currentUISkin and currentUISkin.accent or Color3.fromRGB(255,255,255)
+	haloStroke.Transparency = 0.7
+	haloStroke.Thickness = 2
+	haloStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	haloStroke.LineJoinMode = Enum.LineJoinMode.Round
+	haloStroke.Parent = toggleHalo
+	local haloGrad = Instance.new("UIGradient")
+	haloGrad.Color = SkinGradient()
+	haloGrad.Rotation = 45
+	haloGrad.Parent = haloStroke
+	ZenixMark(haloStroke, "notchAir")
 	local airStroke = Instance.new("UIStroke")
-	airStroke.Color = Color3.fromRGB(255, 255, 255)
+	airStroke.Color = currentUISkin and currentUISkin.accent or Color3.fromRGB(255, 255, 255)
 	airStroke.Transparency = 0.65
 	airStroke.Thickness = 1
 	airStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	airStroke.LineJoinMode = Enum.LineJoinMode.Round
 	airStroke.Parent = ToggleButton
+	ZenixMark(airStroke, "accentStroke")
 	local airGlow = Instance.new("UIGradient")
-	airGlow.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(180, 220, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)) })
+	airGlow.Color = SkinGradient()
 	airGlow.Rotation = 45
 	airGlow.Parent = airStroke
 end
@@ -3214,73 +3359,91 @@ local FontButton = Create("ImageButton", {
 SetChildren(ButtonsFolder, { CloseButton, SettingsButton, MinimizeButton, LangButton, MusicButton, FontButton })
 
 -- ========== SETTINGS PANEL (colors + script skins) ==========
-local SCRIPT_SKINS = {
-	78941429662312, -- default (new)
-	116564356655246, 117104800955092, 71286947775055, 104376025246265,
-	78600174095519, 94220520267479, 82483253471106, 129524707741828,
-	89937374181474, 109222847038667, 102263760499818, 121711186300454,
-	94795973364359, 123285755167728, 130364267025583, 124286848570131,
-	84945777697829, 133717598080524, 130551261715070, 74587754518164,
-	113844942419130, 130519420557790, 129524873541742, 97484988459142,
-	106877602207260, 100183879368454, 85272409415300, 93353796122362,
-	98168502931180, 107877924649640, 100961299456440, 77498272043144,
-	115668613836538, 97659757405770, 90363801376934, 102428579910410,
-	104395468794698,
-	115546808060232, -- old/current background
-}
-local COLOR_AUTO_SKIN = {
-	bw = 90515673559550,
-	rb = 76947110579522,
-	blood = 76947110579522,
-	bb = 100183879368454,
-	yb = 123285755167728,
-	ob = 129524707741828,
-	pb = 131504888738513,
-	gb = 133717598080524,
-}
-local UI_SKINS = {
-	{ id = "bw", name = "Black and white", accent = Color3.fromRGB(255,255,255), mid = Color3.fromRGB(160,160,160), dark = Color3.fromRGB(40,40,40) },
-	{ id = "rb", name = "Red and black", accent = Color3.fromRGB(244,63,94), mid = Color3.fromRGB(180,40,70), dark = Color3.fromRGB(60,10,20) },
-	{ id = "blood", name = "Blood and black", accent = Color3.fromRGB(140,5,5), mid = Color3.fromRGB(220,15,15), dark = Color3.fromRGB(25,0,0) },
-	{ id = "bb", name = "Blue and black", accent = Color3.fromRGB(59,130,246), mid = Color3.fromRGB(40,90,180), dark = Color3.fromRGB(10,20,50) },
-	{ id = "gb", name = "Green and black", accent = Color3.fromRGB(34,197,94), mid = Color3.fromRGB(20,140,70), dark = Color3.fromRGB(8,30,16) },
-	{ id = "pb", name = "Purple and black", accent = Color3.fromRGB(168,85,247), mid = Color3.fromRGB(120,50,200), dark = Color3.fromRGB(40,10,60) },
-	{ id = "yb", name = "Yellow and black", accent = Color3.fromRGB(250,204,21), mid = Color3.fromRGB(200,160,20), dark = Color3.fromRGB(50,40,5) },
-	{ id = "ob", name = "Orange and black", accent = Color3.fromRGB(249,115,22), mid = Color3.fromRGB(200,80,15), dark = Color3.fromRGB(50,20,5) },
-}
-local currentUISkin = UI_SKINS[1]
-local autoSkinSelect = true
-local currentSkinId = SCRIPT_SKINS[1]
-local themedStrokes = {}
-local function RegisterThemedStroke(st)
-	if st then table.insert(themedStrokes, st) end
-	return st
+-- FIXED: UI_SKINS / SCRIPT_SKINS / COLOR_AUTO_SKIN already defined once at top.
+-- No duplicate locals here (duplicate was shadowing the theme).
+-- Wrapped in a function so its ~35 locals do NOT count toward Lua's 200-locals limit for the main chunk.
+(function()
+
+local ZenixColorButtons = {}
+local ZenixSkinButtons = {}
+local ZenixAutoTrack = nil
+local ZenixAutoDot = nil
+local ZenixSettingsFrameRef = nil
+
+local function RefreshSettingsSelection()
+	pcall(function()
+		for _, e in ipairs(ZenixColorButtons) do
+			if e.btn and e.btn.Parent then
+				local sel = currentUISkin and e.skin and e.skin.id == currentUISkin.id
+				if e.stroke then e.stroke.Color = sel and currentUISkin.accent or Color3.fromRGB(90,90,90) e.stroke.Thickness = sel and 2.2 or 1 e.stroke.Transparency = sel and 0 or 0.45 end
+				if e.check then e.check.Visible = sel end
+			end
+		end
+		for _, e in ipairs(ZenixSkinButtons) do
+			if e.btn and e.btn.Parent then
+				local sel = e.id == currentSkinId
+				if e.stroke then e.stroke.Color = sel and currentUISkin.accent or Color3.fromRGB(255,255,255) e.stroke.Thickness = sel and 2.4 or 1 e.stroke.Transparency = sel and 0 or 0.45 end
+			end
+		end
+		if ZenixAutoTrack then
+			ZenixAutoTrack:SetAttribute("ToggleOn", autoSkinSelect)
+			ZenixRefreshAllThemed(currentUISkin)
+			if ZenixAutoDot and ZenixAutoTrack then
+				ZenixAutoDot.BackgroundColor3 = autoSkinSelect and Color3.fromRGB(255,255,255) or Color3.fromRGB(180,180,180)
+			end
+		end
+	end)
 end
-local function SkinGradient()
-	return ColorSequence.new({
-		ColorSequenceKeypoint.new(0, currentUISkin.accent),
-		ColorSequenceKeypoint.new(0.5, currentUISkin.mid),
-		ColorSequenceKeypoint.new(1, currentUISkin.dark),
-	})
-end
+
+-- ---- Background: WindowBackground is the VISIBLE layer ----
+-- Old bug: SetScriptSkin painted MainHubFrame.Image, but WindowBackground
+-- (opaque, same size, ZIndex 0) covered it, so nothing ever changed.
+local WindowBackgroundFade = nil
+pcall(function()
+	if MainHubFrame and WindowBackground then
+		WindowBackgroundFade = Instance.new("ImageLabel")
+		WindowBackgroundFade.Name = "WindowBackgroundFade"
+		WindowBackgroundFade.Size = UDim2.new(1, 0, 1, 0)
+		WindowBackgroundFade.Position = UDim2.new(0, 0, 0, 0)
+		WindowBackgroundFade.BackgroundTransparency = 1
+		WindowBackgroundFade.ImageTransparency = 1
+		WindowBackgroundFade.ScaleType = Enum.ScaleType.Crop
+		WindowBackgroundFade.ZIndex = 1
+		WindowBackgroundFade.ClipsDescendants = true
+		WindowBackgroundFade.Parent = MainHubFrame
+		redzlib.Elements["Corner"](WindowBackgroundFade, UDim.new(0, 8))
+	end
+end)
 local function SetScriptSkin(assetId, soft)
 	currentSkinId = assetId
-	local url = "rbxthumb://type=Asset&id=" .. tostring(assetId) .. "&w=420&h=420"
+	local assetUrl = "rbxassetid://" .. tostring(assetId)
+	local thumbUrl = "rbxthumb://type=Asset&id=" .. tostring(assetId) .. "&w=420&h=420"
 	if MainHubFrame then
-		if soft then
-			local oldT = MainHubFrame.ImageTransparency
-			Tween(MainHubFrame, { ImageTransparency = 1 }, 0.22)
-			SafeDelay(0.22, function()
-				MainHubFrame.Image = url
-				Tween(MainHubFrame, { ImageTransparency = oldT or 0.1 }, 0.28)
+		pcall(function() MainHubFrame.Image = assetUrl end)
+	end
+	if WindowBackground then
+		if soft and WindowBackgroundFade then
+			-- Smooth crossfade: fade new image in on top, then commit to base
+			WindowBackgroundFade.Image = assetUrl
+			WindowBackgroundFade.ImageTransparency = 1
+			Tween(WindowBackgroundFade, { ImageTransparency = 0.1 }, 0.35)
+			SafeDelay(0.38, function()
+				if WindowBackground then WindowBackground.Image = assetUrl WindowBackground.ImageTransparency = 0.1 end
+				if WindowBackgroundFade then Tween(WindowBackgroundFade, { ImageTransparency = 1 }, 0.25) end
 			end)
 		else
-			MainHubFrame.Image = url
+			WindowBackground.Image = assetUrl
+			WindowBackground.ImageTransparency = 0.1
+			if WindowBackgroundFade then WindowBackgroundFade.ImageTransparency = 1 end
 		end
 	end
+	RefreshSettingsSelection()
 end
 local function ApplyUISkin(skin)
+	if not skin then return end
 	currentUISkin = skin
+	-- 1) Repaint EVERYTHING registered: borders, inner lines, toggles, sliders, active bar, notch air, notifications...
+	ZenixRefreshAllThemed(skin)
 	pcall(function()
 		if Stroke then Stroke.Color = skin.accent end
 		if StrokeGradient then StrokeGradient.Color = SkinGradient() end
@@ -3292,13 +3455,22 @@ local function ApplyUISkin(skin)
 				if g then g.Color = SkinGradient() end
 			end
 		end
-		-- only recolor metallic/theme strokes, not every particle gradient
 		for _, g in ipairs(activeGradients) do
 			if g and g.Parent and g.Parent:IsA("UIStroke") then
 				pcall(function() g.Color = SkinGradient() end)
 			end
 		end
+		if MainScroll then MainScroll.ScrollBarImageColor3 = skin.accent end
 	end)
+	-- 2) Refresh tab active bar + hover colours for already-created tabs
+	pcall(function()
+		for _, btn in ipairs(TabButtons or {}) do
+			local bar = btn:FindFirstChild("ActiveBar")
+			if bar then bar.BackgroundColor3 = skin.accent end
+		end
+	end)
+	RefreshSettingsSelection()
+	-- 3) Automatic background for this colour (only if auto is ON)
 	if autoSkinSelect and COLOR_AUTO_SKIN[skin.id] then
 		SetScriptSkin(COLOR_AUTO_SKIN[skin.id], true)
 	end
@@ -3328,15 +3500,20 @@ do
 	g.Color = SkinGradient()
 	g.Parent = st
 	SafeInsert(activeGradients, g)
+	ZenixMark(st, "notchAir")
 	RegisterThemedStroke(st)
 end
 RegisterThemedStroke(Stroke)
 pcall(function() RegisterThemedStroke(ToggleButton:FindFirstChildOfClass("UIStroke")) end)
 
+-- ================= NEW SETTINGS PANEL: right, smaller, professional =================
+local SET_W = (DeviceType == "Phone") and 244 or 266
+local SET_H = (DeviceType == "Phone") and 340 or 372
 local settingsHolder = Create("TextButton", {
 	Parent = ScreenGuiHub,
 	Name = "SettingsAntiClick",
 	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 	BackgroundTransparency = 1,
 	Text = "",
 	Visible = false,
@@ -3346,48 +3523,105 @@ local settingsHolder = Create("TextButton", {
 local settingsFrame = Create("Frame", {
 	Parent = settingsHolder,
 	Name = "SettingsFrame",
-	Size = UDim2.new(0, 320, 0, 420),
-	Position = UDim2.new(0.5, 0, 0.5, 0),
-	AnchorPoint = Vector2.new(0.5, 0.5),
-	BackgroundColor3 = Color3.fromRGB(8, 8, 8),
+	Size = UDim2.new(0, SET_W, 0, SET_H),
+	Position = UDim2.new(1, -12, 0.5, 0),
+	AnchorPoint = Vector2.new(1, 0.5),
+	BackgroundColor3 = Color3.fromRGB(10, 10, 10),
+	BackgroundTransparency = 0.06,
 	BorderSizePixel = 0,
 	ZIndex = 501,
 	ClipsDescendants = true
 })
+ZenixSettingsFrameRef = settingsFrame
 redzlib.Elements["Corner"](settingsFrame, UDim.new(0, 14))
 ApplyMetallicBorder(settingsFrame, 2.2)
+-- Notch-like halo around settings, same as hub edges
+do
+	local edge = Instance.new("Frame")
+	edge.Name = "EdgeAirSettings"
+	edge.Size = UDim2.new(1, 10, 1, 10)
+	edge.Position = UDim2.new(0.5, 0, 0.5, 0)
+	edge.AnchorPoint = Vector2.new(0.5, 0.5)
+	edge.BackgroundTransparency = 1
+	edge.ZIndex = 500
+	edge.Parent = settingsFrame
+	Instance.new("UICorner", edge).CornerRadius = UDim.new(0, 18)
+	local st = Instance.new("UIStroke")
+	st.Thickness = 2
+	st.Color = currentUISkin.accent
+	st.Transparency = 0.72
+	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	st.Parent = edge
+	local g = Instance.new("UIGradient")
+	g.Color = SkinGradient()
+	g.Parent = st
+	ZenixMark(st, "notchAir")
+end
 local settingsScroll = Create("ScrollingFrame", {
 	Parent = settingsFrame,
 	Size = UDim2.new(1, -12, 1, -12),
 	Position = UDim2.fromOffset(6, 6),
 	BackgroundTransparency = 1,
 	BorderSizePixel = 0,
-	ScrollBarThickness = 4,
-	ScrollBarImageColor3 = Color3.fromRGB(200,200,200),
+	ScrollBarThickness = 3,
+	ScrollBarImageColor3 = currentUISkin.accent,
 	CanvasSize = UDim2.new(0, 0, 0, 0),
 	AutomaticCanvasSize = Enum.AutomaticSize.Y,
 	ZIndex = 502
 })
 local settingsList = Instance.new("UIListLayout")
-settingsList.Padding = UDim.new(0, 8)
+settingsList.Padding = UDim.new(0, 7)
 settingsList.SortOrder = Enum.SortOrder.LayoutOrder
 settingsList.Parent = settingsScroll
 local settingsPad = Instance.new("UIPadding")
-settingsPad.PaddingTop = UDim.new(0, 6)
+settingsPad.PaddingTop = UDim.new(0, 4)
 settingsPad.PaddingBottom = UDim.new(0, 10)
 settingsPad.PaddingLeft = UDim.new(0, 4)
 settingsPad.PaddingRight = UDim.new(0, 4)
 settingsPad.Parent = settingsScroll
 
--- header: avatar + welcome
+-- top row: Settings title + close X
+local topRow = Instance.new("Frame")
+topRow.Size = UDim2.new(1, 0, 0, 22)
+topRow.BackgroundTransparency = 1
+topRow.LayoutOrder = 0
+topRow.ZIndex = 503
+topRow.Parent = settingsScroll
+local setTitle = Instance.new("TextLabel")
+setTitle.Size = UDim2.new(1, -30, 1, 0)
+setTitle.Position = UDim2.fromOffset(4, 0)
+setTitle.BackgroundTransparency = 1
+setTitle.TextColor3 = Color3.fromRGB(255,255,255)
+setTitle.FontFace = UIFontFace
+setTitle.TextSize = 13
+setTitle.TextXAlignment = Enum.TextXAlignment.Left
+setTitle.ZIndex = 504
+setTitle.Parent = topRow
+pcall(function() BindBilingual(setTitle, { ar = "الإعدادات", en = "Settings" }, true) end)
+local setClose = Instance.new("TextButton")
+setClose.Size = UDim2.fromOffset(20, 20)
+setClose.Position = UDim2.new(1, -22, 0.5, 0)
+setClose.AnchorPoint = Vector2.new(0, 0.5)
+setClose.BackgroundColor3 = Color3.fromRGB(22,22,22)
+setClose.Text = "X"
+setClose.TextColor3 = Color3.fromRGB(255,255,255)
+setClose.FontFace = UIFontFace
+setClose.TextSize = 11
+setClose.AutoButtonColor = false
+setClose.ZIndex = 505
+setClose.Parent = topRow
+Instance.new("UICorner", setClose).CornerRadius = UDim.new(1, 0)
+ApplyMetallicBorder(setClose, 1.2)
+
+-- header: avatar LEFT + Welcome to its RIGHT
 local head = Instance.new("Frame")
-head.Size = UDim2.new(1, 0, 0, 56)
+head.Size = UDim2.new(1, 0, 0, 48)
 head.BackgroundTransparency = 1
 head.LayoutOrder = 1
 head.ZIndex = 503
 head.Parent = settingsScroll
 local avH = Instance.new("Frame")
-avH.Size = UDim2.fromOffset(48, 48)
+avH.Size = UDim2.fromOffset(40, 40)
 avH.Position = UDim2.fromOffset(4, 4)
 avH.BackgroundColor3 = Color3.fromRGB(20,20,20)
 avH.BorderSizePixel = 0
@@ -3409,31 +3643,32 @@ pcall(function()
 	avImg.Image = url or ("rbxthumb://type=AvatarHeadShot&id=" .. tostring(uid) .. "&w=420&h=420")
 end)
 local wel = Instance.new("TextLabel")
-wel.Size = UDim2.new(1, -64, 0, 40)
-wel.Position = UDim2.fromOffset(60, 8)
+wel.Size = UDim2.new(1, -56, 0, 40)
+wel.Position = UDim2.fromOffset(52, 4)
 wel.BackgroundTransparency = 1
 wel.Text = "Welcome to Zenix dark joker"
 wel.TextColor3 = Color3.fromRGB(255,255,255)
 wel.FontFace = UIFontFace
-wel.TextSize = 14
+wel.TextSize = 12
 wel.TextXAlignment = Enum.TextXAlignment.Left
 wel.TextWrapped = true
 wel.ZIndex = 504
 wel.Parent = head
+pcall(function() BindBilingual(wel, { ar = "أهلاً بك في Zenix dark joker", en = "Welcome to Zenix dark joker" }, true) end)
 
 local colorsTitle = Instance.new("TextLabel")
 colorsTitle.Size = UDim2.new(1, 0, 0, 18)
 colorsTitle.BackgroundTransparency = 1
-colorsTitle.Text = "Notch / UI colors"
 colorsTitle.TextColor3 = Color3.fromRGB(220,220,220)
 colorsTitle.FontFace = UIFontFace
-colorsTitle.TextSize = 12
+colorsTitle.TextSize = 11
 colorsTitle.TextXAlignment = Enum.TextXAlignment.Left
 colorsTitle.LayoutOrder = 2
 colorsTitle.ZIndex = 503
 colorsTitle.Parent = settingsScroll
 pcall(function() BindBilingual(colorsTitle, { ar = "ألوان النوتش / الواجهة", en = "Notch / UI colors" }, true) end)
 
+-- colours: compact 2-column grid (smaller + professional)
 local colorsGrid = Instance.new("Frame")
 colorsGrid.Size = UDim2.new(1, 0, 0, 0)
 colorsGrid.AutomaticSize = Enum.AutomaticSize.Y
@@ -3441,52 +3676,74 @@ colorsGrid.BackgroundTransparency = 1
 colorsGrid.LayoutOrder = 3
 colorsGrid.ZIndex = 503
 colorsGrid.Parent = settingsScroll
-local colorsLayout = Instance.new("UIListLayout")
-colorsLayout.Padding = UDim.new(0, 5)
+local colorsLayout = Instance.new("UIGridLayout")
+colorsLayout.CellSize = UDim2.new(0, math.floor((SET_W - 28) / 2), 0, 30)
+colorsLayout.CellPadding = UDim2.fromOffset(6, 6)
 colorsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 colorsLayout.Parent = colorsGrid
 
 for i, skin in ipairs(UI_SKINS) do
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, 0, 0, 28)
-	btn.BackgroundColor3 = Color3.fromRGB(14,14,14)
+	btn.Size = UDim2.new(1, 0, 0, 30)
+	btn.BackgroundColor3 = Color3.fromRGB(15,15,15)
 	btn.BackgroundTransparency = 0.05
-	btn.Text = "  " .. skin.name
-	btn.TextColor3 = Color3.fromRGB(240,240,240)
-	btn.FontFace = UIFontFace
-	btn.TextSize = 12
-	btn.TextXAlignment = Enum.TextXAlignment.Left
+	btn.Text = ""
 	btn.AutoButtonColor = false
 	btn.LayoutOrder = i
 	btn.ZIndex = 504
 	btn.Parent = colorsGrid
 	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
 	local st = Instance.new("UIStroke")
-	st.Color = skin.accent
-	st.Thickness = 1.2
-	st.Transparency = 0.2
+	st.Color = Color3.fromRGB(90,90,90)
+	st.Thickness = 1
+	st.Transparency = 0.45
 	st.Parent = btn
 	local prev = Instance.new("Frame")
 	prev.Size = UDim2.fromOffset(16, 16)
-	prev.Position = UDim2.new(1, -24, 0.5, -8)
+	prev.Position = UDim2.new(0, 8, 0.5, 0)
+	prev.AnchorPoint = Vector2.new(0, 0.5)
 	prev.BackgroundColor3 = skin.accent
 	prev.BorderSizePixel = 0
 	prev.ZIndex = 505
 	prev.Parent = btn
 	Instance.new("UICorner", prev).CornerRadius = UDim.new(1, 0)
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -30, 1, 0)
+	lbl.Position = UDim2.fromOffset(28, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.TextColor3 = Color3.fromRGB(240,240,240)
+	lbl.FontFace = UIFontFace
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextTruncate = Enum.TextTruncate.AtEnd
+	lbl.ZIndex = 505
+	lbl.Parent = btn
+	pcall(function() BindBilingual(lbl, { ar = skin.arName or skin.name, en = skin.name }, true) end)
+	local check = Instance.new("TextLabel")
+	check.Size = UDim2.fromOffset(14, 14)
+	check.Position = UDim2.new(1, -16, 0.5, 0)
+	check.AnchorPoint = Vector2.new(0, 0.5)
+	check.BackgroundTransparency = 1
+	check.Text = "✓"
+	check.TextColor3 = skin.accent
+	check.FontFace = UIFontFace
+	check.TextSize = 12
+	check.Visible = false
+	check.ZIndex = 505
+	check.Parent = btn
 	SafeConnect(btn.Activated, function()
 		ApplyUISkin(skin)
 		CreateNotification((D().colorApplied or "Color applied") .. ": " .. skin.name, 2)
 	end)
+	SafeInsert(ZenixColorButtons, { btn = btn, stroke = st, check = check, skin = skin })
 end
 
 local skinTitle = Instance.new("TextLabel")
 skinTitle.Size = UDim2.new(1, 0, 0, 18)
 skinTitle.BackgroundTransparency = 1
-skinTitle.Text = "Script Skin :"
 skinTitle.TextColor3 = Color3.fromRGB(220,220,220)
 skinTitle.FontFace = UIFontFace
-skinTitle.TextSize = 12
+skinTitle.TextSize = 11
 skinTitle.TextXAlignment = Enum.TextXAlignment.Left
 skinTitle.LayoutOrder = 4
 skinTitle.ZIndex = 503
@@ -3501,8 +3758,8 @@ skinsGrid.LayoutOrder = 5
 skinsGrid.ZIndex = 503
 skinsGrid.Parent = settingsScroll
 local skinsLayout = Instance.new("UIGridLayout")
-skinsLayout.CellSize = UDim2.fromOffset(64, 48)
-skinsLayout.CellPadding = UDim2.fromOffset(6, 6)
+skinsLayout.CellSize = UDim2.new(0, math.floor((SET_W - 28) / 3), 0, 48)
+skinsLayout.CellPadding = UDim2.fromOffset(5, 5)
 skinsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 skinsLayout.Parent = skinsGrid
 
@@ -3519,27 +3776,29 @@ for i, id in ipairs(SCRIPT_SKINS) do
 	local st = Instance.new("UIStroke")
 	st.Color = Color3.fromRGB(255,255,255)
 	st.Thickness = 1
-	st.Transparency = 0.4
+	st.Transparency = 0.45
 	st.Parent = b
 	SafeConnect(b.Activated, function()
 		SetScriptSkin(id, true)
 		CreateNotification(D().skinApplied or "Skin applied", 2)
 	end)
+	SafeInsert(ZenixSkinButtons, { btn = b, stroke = st, id = id })
 end
 
+-- Automatic selection: real toggle (track + dot), themed, default ON
 local autoRow = Instance.new("Frame")
 autoRow.Size = UDim2.new(1, 0, 0, 32)
-autoRow.BackgroundColor3 = Color3.fromRGB(14,14,14)
+autoRow.BackgroundColor3 = Color3.fromRGB(15,15,15)
 autoRow.BackgroundTransparency = 0.05
 autoRow.LayoutOrder = 6
 autoRow.ZIndex = 503
 autoRow.Parent = settingsScroll
 Instance.new("UICorner", autoRow).CornerRadius = UDim.new(0, 8)
+ApplyMetallicBorder(autoRow, 1.4)
 local autoLbl = Instance.new("TextLabel")
 autoLbl.Size = UDim2.new(1, -60, 1, 0)
 autoLbl.Position = UDim2.fromOffset(10, 0)
 autoLbl.BackgroundTransparency = 1
-autoLbl.Text = "Automatic selection"
 autoLbl.TextColor3 = Color3.fromRGB(240,240,240)
 autoLbl.FontFace = UIFontFace
 autoLbl.TextSize = 12
@@ -3547,36 +3806,71 @@ autoLbl.TextXAlignment = Enum.TextXAlignment.Left
 autoLbl.ZIndex = 504
 autoLbl.Parent = autoRow
 pcall(function() BindBilingual(autoLbl, { ar = "اختيار تلقائي", en = "Automatic selection" }, true) end)
-local autoBtn = Instance.new("TextButton")
-autoBtn.Size = UDim2.fromOffset(44, 22)
-autoBtn.Position = UDim2.new(1, -52, 0.5, -11)
-autoBtn.BackgroundColor3 = Color3.fromRGB(40, 120, 40)
-autoBtn.Text = "ON"
-autoBtn.TextColor3 = Color3.fromRGB(255,255,255)
-autoBtn.FontFace = UIFontFace
-autoBtn.TextSize = 11
-autoBtn.AutoButtonColor = false
-autoBtn.ZIndex = 504
-autoBtn.Parent = autoRow
-Instance.new("UICorner", autoBtn).CornerRadius = UDim.new(0, 6)
-SafeConnect(autoBtn.Activated, function()
+local autoTrack = Instance.new("Frame")
+autoTrack.Size = UDim2.fromOffset(38, 20)
+autoTrack.Position = UDim2.new(1, -46, 0.5, 0)
+autoTrack.AnchorPoint = Vector2.new(0, 0.5)
+autoTrack.BackgroundColor3 = autoSkinSelect and currentUISkin.accent or Color3.fromRGB(60,60,60)
+autoTrack.BorderSizePixel = 0
+autoTrack.ZIndex = 504
+autoTrack.Parent = autoRow
+Instance.new("UICorner", autoTrack).CornerRadius = UDim.new(1, 0)
+autoTrack:SetAttribute("ToggleOn", autoSkinSelect)
+ZenixMark(autoTrack, "autoToggleTrack")
+ZenixAutoTrack = autoTrack
+local autoDot = Instance.new("Frame")
+autoDot.Size = UDim2.fromOffset(16, 16)
+autoDot.Position = autoSkinSelect and UDim2.new(1, -18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0)
+autoDot.AnchorPoint = Vector2.new(0, 0.5)
+autoDot.BackgroundColor3 = autoSkinSelect and Color3.fromRGB(255,255,255) or Color3.fromRGB(180,180,180)
+autoDot.BorderSizePixel = 0
+autoDot.ZIndex = 505
+autoDot.Parent = autoTrack
+Instance.new("UICorner", autoDot).CornerRadius = UDim.new(1, 0)
+ZenixMark(autoDot, "autoToggleDot")
+ZenixAutoDot = autoDot
+local autoClick = Instance.new("TextButton")
+autoClick.Size = UDim2.new(1, 0, 1, 0)
+autoClick.BackgroundTransparency = 1
+autoClick.Text = ""
+autoClick.ZIndex = 506
+autoClick.Parent = autoRow
+SafeConnect(autoClick.Activated, function()
 	autoSkinSelect = not autoSkinSelect
-	autoBtn.Text = autoSkinSelect and "ON" or "OFF"
-	autoBtn.BackgroundColor3 = autoSkinSelect and Color3.fromRGB(40, 120, 40) or Color3.fromRGB(80, 40, 40)
+	autoTrack:SetAttribute("ToggleOn", autoSkinSelect)
+	autoDot:TweenPosition(autoSkinSelect and UDim2.new(1, -18, 0.5, 0) or UDim2.new(0, 2, 0.5, 0), "Out", "Quart", 0.2, true)
+	Tween(autoTrack, { BackgroundColor3 = autoSkinSelect and currentUISkin.accent or Color3.fromRGB(60,60,60) }, 0.18)
+	Tween(autoDot, { BackgroundColor3 = autoSkinSelect and Color3.fromRGB(255,255,255) or Color3.fromRGB(180,180,180) }, 0.18)
 	if autoSkinSelect and COLOR_AUTO_SKIN[currentUISkin.id] then
 		SetScriptSkin(COLOR_AUTO_SKIN[currentUISkin.id], true)
 	end
 end)
 
-SafeConnect(settingsHolder.Activated, function() settingsHolder.Visible = false end)
+local function OpenSettings()
+	settingsHolder.Visible = true
+	settingsHolder.BackgroundTransparency = 0.55
+	settingsFrame.Position = UDim2.new(1, 20, 0.5, 0)
+	Tween(settingsFrame, { Position = UDim2.new(1, -12, 0.5, 0) }, 0.28)
+end
+local function CloseSettings()
+	Tween(settingsFrame, { Position = UDim2.new(1, 20, 0.5, 0) }, 0.22)
+	SafeDelay(0.22, function() settingsHolder.Visible = false settingsHolder.BackgroundTransparency = 1 end)
+end
+SafeConnect(setClose.Activated, function() CloseSettings() end)
+SafeConnect(settingsHolder.Activated, function() CloseSettings() end)
 SafeConnect(SettingsButton.Activated, function()
-	settingsHolder.Visible = not settingsHolder.Visible
+	if settingsHolder.Visible then CloseSettings() else OpenSettings() end
 end)
-SafeConnect(SettingsButton.MouseEnter, function() Tween(SettingsButton, { ImageColor3 = ThemeColors.GoldLight }, 0.1) end)
+SafeConnect(SettingsButton.MouseEnter, function() Tween(SettingsButton, { ImageColor3 = currentUISkin.accent }, 0.1) end)
 SafeConnect(SettingsButton.MouseLeave, function() Tween(SettingsButton, { ImageColor3 = ThemeColors.PureWhite }, 0.1) end)
 
--- apply default skin bg once
+RefreshSettingsSelection()
 pcall(function() SetScriptSkin(SCRIPT_SKINS[1], false) end)
+-- Expose for Library table below (outside the IIFE)
+_G.ZENIX_SetScriptSkin = SetScriptSkin
+_G.ZENIX_ApplyUISkin = ApplyUISkin
+end)()
+
 
 
 local langMenuHolder = Create("TextButton", {
@@ -3631,7 +3925,7 @@ local function buildLangMenu()
 		ZIndex = 502
 	})
 	SafeInsert(localizationTargets, function() if header.Parent then header.Text = D().langMenuTitle end end)
-	local langs = { { "en", "English" }, { "ar", "arabic" } }
+	local langs = { { "en", "English", "English" }, { "ar", "العربية", "Arabic" } }
 	for _, info in ipairs(langs) do
 		local code = info[1]
 		local name = info[2]
@@ -3639,7 +3933,7 @@ local function buildLangMenu()
 		local item = Create("TextButton", langMenuScroll, {
 			Size = UDim2.new(1, 0, 0, 26),
 			Text = name,
-			BackgroundColor3 = isSel and ThemeColors.ButtonHover or ThemeColors.ButtonNormal,
+			BackgroundColor3 = isSel and (currentUISkin and currentUISkin.dark or ThemeColors.ButtonHover) or ThemeColors.ButtonNormal,
 			AutoButtonColor = false,
 			TextColor3 = isSel and ThemeColors.PureWhite or Theme["Color Text"],
 			FontFace = UIFontFace,
@@ -3649,6 +3943,7 @@ local function buildLangMenu()
 		})
 		redzlib.Elements["Corner"](item, UDim.new(0, 6))
 		ApplyMetallicBorder(item, 1.2)
+		pcall(function() BindBilingual(item, { ar = (code == "ar" and "العربية" or "English"), en = (code == "ar" and "Arabic" or "English") }, true) end)
 		SafeConnect(item.MouseEnter, function() if currentLang ~= code then Tween(item, { BackgroundColor3 = ThemeColors.ButtonHover }, 0.12) end end)
 		SafeConnect(item.MouseLeave, function() if currentLang ~= code then Tween(item, { BackgroundColor3 = ThemeColors.ButtonNormal }, 0.12) end end)
 		SafeConnect(item.Activated, function()
@@ -3691,11 +3986,7 @@ local function placeLangMenu()
 end
 buildLangMenu()
 SafeConnect(LangButton.Activated, function()
-	local wsTxt = GetWorkspaceLanguageText()
-	if wsTxt then
-		local wl = DetectLanguageFromText(wsTxt)
-		if wl ~= currentLang then ApplyLanguage(wl) end
-	end
+	-- FIX: do NOT re-read stale workspace/_G here; library choice is the truth.
 	refreshLangMenuSelection()
 	if langMenuHolder.Visible then langMenuHolder.Visible = false else closeAllDropdowns() langMenuHolder.Visible = true task.defer(placeLangMenu) end
 end)
@@ -3963,9 +4254,9 @@ SafeConnect(UserInputService.InputBegan, function(input)
 end)
 
 local function SetTabActive(btn, on)
-	Tween(btn, { BackgroundColor3 = on and Color3.fromRGB(26, 26, 26) or ThemeColors.ButtonNormal }, 0.2)
+	Tween(btn, { BackgroundColor3 = on and (currentUISkin and currentUISkin.dark or Color3.fromRGB(26, 26, 26)) or ThemeColors.ButtonNormal }, 0.2)
 	local bar = btn:FindFirstChild("ActiveBar")
-	if bar then Tween(bar, { BackgroundTransparency = on and 0 or 0.82, Size = on and UDim2.new(0, 3, 0, 16) or UDim2.new(0, 3, 0, 7) }, 0.2) end
+	if bar then Tween(bar, { BackgroundTransparency = on and 0 or 0.82, BackgroundColor3 = currentUISkin and currentUISkin.accent or ThemeColors.PureWhite, Size = on and UDim2.new(0, 3, 0, 16) or UDim2.new(0, 3, 0, 7) }, 0.2) end
 end
 local function refreshTabCanvas()
 	local list = MainScroll and MainScroll:FindFirstChild("TabList")
@@ -4040,8 +4331,9 @@ function CreateTab(TabName, Extra, IsDev)
 	activeBar.Size = UDim2.new(0, 3, 0, 7)
 	activeBar.Position = UDim2.new(0, 4, 0.5, 0)
 	activeBar.AnchorPoint = Vector2.new(0, 0.5)
-	activeBar.BackgroundColor3 = ThemeColors.PureWhite
+	activeBar.BackgroundColor3 = currentUISkin and currentUISkin.accent or ThemeColors.PureWhite
 	activeBar.BackgroundTransparency = 0.82
+	ZenixMark(activeBar, "activeBar")
 	activeBar.BorderSizePixel = 0
 	activeBar.ZIndex = 14
 	activeBar.Parent = TabBtn
@@ -4287,9 +4579,11 @@ function CreateTab(TabName, Extra, IsDev)
 			Size = UDim2.new(0, 32, 0, 16),
 			Position = UDim2.new(1, -10, 0.5, 0),
 			AnchorPoint = Vector2.new(1, 0.5),
-			BackgroundColor3 = default and Color3.fromRGB(230, 230, 230) or Color3.fromRGB(50, 50, 50),
+			BackgroundColor3 = default and (currentUISkin and currentUISkin.accent or Color3.fromRGB(230, 230, 230)) or Color3.fromRGB(50, 50, 50),
 			ZIndex = 15
 		})
+		toggle:SetAttribute("ToggleOn", default)
+		ZenixMark(toggle, "toggleTrack")
 		redzlib.Elements["Corner"](toggle, UDim.new(1, 0))
 		ApplyMetallicBorder(toggle, 1.6)
 		local dot = Create("Frame", {
@@ -4297,16 +4591,18 @@ function CreateTab(TabName, Extra, IsDev)
 			Size = UDim2.new(0, 12, 0, 12),
 			Position = default and UDim2.new(1, -14, 0.5, 0) or UDim2.new(0, 2, 0.5, 0),
 			AnchorPoint = Vector2.new(0, 0.5),
-			BackgroundColor3 = default and Color3.fromRGB(10, 10, 10) or Color3.fromRGB(255, 255, 255),
+			BackgroundColor3 = default and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180),
 			ZIndex = 16
 		})
+		ZenixMark(dot, "toggleDot")
 		redzlib.Elements["Corner"](dot, UDim.new(1, 0))
 		local state = default
 		local function set(v)
 			state = v
-			Tween(toggle, { BackgroundColor3 = state and Color3.fromRGB(230, 230, 230) or Color3.fromRGB(50, 50, 50) }, 0.18)
+			toggle:SetAttribute("ToggleOn", state)
+			Tween(toggle, { BackgroundColor3 = state and (currentUISkin and currentUISkin.accent or Color3.fromRGB(230, 230, 230)) or Color3.fromRGB(50, 50, 50) }, 0.18)
 			dot:TweenPosition(state and UDim2.new(1, -14, 0.5, 0) or UDim2.new(0, 2, 0.5, 0), "Out", "Quart", 0.2, true)
-			Tween(dot, { BackgroundColor3 = state and Color3.fromRGB(10, 10, 10) or Color3.fromRGB(255, 255, 255) }, 0.18)
+			Tween(dot, { BackgroundColor3 = state and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(180, 180, 180) }, 0.18)
 		end
 		SafeConnect(frame.Activated, function()
 			set(not state)
@@ -4343,19 +4639,21 @@ function CreateTab(TabName, Extra, IsDev)
 		ApplyMetallicBorder(bar, 1.5)
 		local fill = Create("Frame", {
 			Parent = bar,
-			BackgroundColor3 = Theme["Color Stroke"],
+			BackgroundColor3 = currentUISkin and currentUISkin.accent or Theme["Color Stroke"],
 			Size = UDim2.fromScale((default - min) / math.max(max - min, 1), 1),
 			ZIndex = 16
 		})
+		ZenixMark(fill, "sliderFill")
 		redzlib.Elements["Corner"](fill, UDim.new(1, 0))
 		local icon = Create("Frame", {
 			Parent = bar,
 			Size = UDim2.new(0, 11, 0, 11),
-			BackgroundColor3 = Color3.fromRGB(230, 230, 230),
+			BackgroundColor3 = currentUISkin and currentUISkin.accent or Color3.fromRGB(230, 230, 230),
 			Position = UDim2.fromScale((default - min) / math.max(max - min, 1), 0.5),
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			ZIndex = 17
 		})
+		ZenixMark(icon, "sliderKnob")
 		redzlib.Elements["Corner"](icon, UDim.new(1, 0))
 		ApplyMetallicBorder(icon, 1)
 		local label = Create("TextLabel", {
@@ -5109,8 +5407,8 @@ Window.GetFont = function() return CurrentFont end
 Window.SetLanguage = ApplyLanguage
 Window.GetLanguage = function() return currentLang end
 local Library = {
-	ApplyUISkin = ApplyUISkin,
-	SetScriptSkin = SetScriptSkin,
+	ApplyUISkin = _G.ZENIX_ApplyUISkin,
+	SetScriptSkin = _G.ZENIX_SetScriptSkin,
 	CreateTab = CreateTab,
 	MakeTab = CreateTab,
 	CreateTap = CreateTab,
