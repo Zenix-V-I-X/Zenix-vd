@@ -331,7 +331,7 @@ end
 
 redzlib.Elements = {}
 redzlib.Elements["Corner"] = function(parent, CornerRadius)
-	return Create("UICorner", parent, { CornerRadius = CornerRadius or UDim.new(0, 15) })
+	return Create("UICorner", parent, { CornerRadius = CornerRadius or UDim.new(0, 18) })
 end
 redzlib.Elements["Gradient"] = function(parent, props)
 	return Create("UIGradient", parent, { Color = Theme["Color Hub 1"] })
@@ -587,6 +587,10 @@ end
 local function ApplyLanguage(code)
 	if not Languages[code] then return end
 	currentLang = code
+	pcall(function() SetWorkspaceLanguage(code) end)
+	pcall(function()
+		_G.ZENIX_LANG = (code == "ar") and "Arabic" or "English"
+	end)
 	for _, fn in ipairs(localizationTargets) do
 		pcall(fn)
 	end
@@ -2374,7 +2378,7 @@ local function CreateNotification(text, duration)
 	frame.BorderSizePixel = 0
 	frame.ClipsDescendants = true
 	frame.ZIndex = 100
-	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 14)
 	ApplyMetallicBorder(frame, 1.6)
 	frame.Parent = gui
 	local topBorder = Instance.new("Frame")
@@ -2656,7 +2660,7 @@ ParticleContainer.AnchorPoint = Vector2.new(1, 1)
 ParticleContainer.BackgroundTransparency = 1
 ParticleContainer.ClipsDescendants = true
 ParticleContainer.ZIndex = 2
-Instance.new("UICorner", ParticleContainer).CornerRadius = UDim.new(0, 8)
+Instance.new("UICorner", ParticleContainer).CornerRadius = UDim.new(0, 14)
 ParticleContainer.Parent = MainHubFrame
 local liveParticles = {}
 local particleConfig = { MaxParticles = 30, SpawnRate = 0.1, SizeMin = 6, SizeMax = 10, SpeedMin = 15, SpeedMax = 25, Lifetime = 6 }
@@ -2753,8 +2757,11 @@ ToggleButton.Name = "ZenixToggle"
 ToggleButton.AutoButtonColor = false
 ToggleButton.Visible = false
 ToggleButton.ClipsDescendants = false
-Instance.new("UICorner", ToggleButton).CornerRadius = UDim.new(0, 8)
+ToggleButton.ImageTransparency = 0.3
+Instance.new("UICorner", ToggleButton).CornerRadius = UDim.new(0, 14)
 ApplyMetallicBorder(ToggleButton, 1.2)
+SafeConnect(ToggleButton.MouseEnter, function() Tween(ToggleButton, { ImageTransparency = 0 }, 0.18) end)
+SafeConnect(ToggleButton.MouseLeave, function() Tween(ToggleButton, { ImageTransparency = 0.3 }, 0.22) end)
 do
 	local airStroke = Instance.new("UIStroke")
 	airStroke.Color = Color3.fromRGB(255, 255, 255)
@@ -3267,18 +3274,16 @@ local autoSkinSelect = true
 local currentSkinId = SCRIPT_SKINS[1]
 local themedStrokes = {}
 local function RegisterThemedStroke(st)
+	-- strokes/borders stay neutral; keep registry only for optional use
 	if st then table.insert(themedStrokes, st) end
 	return st
 end
-local function SkinGradient()
-	return ColorSequence.new({
-		ColorSequenceKeypoint.new(0, currentUISkin.accent),
-		ColorSequenceKeypoint.new(0.5, currentUISkin.mid),
-		ColorSequenceKeypoint.new(1, currentUISkin.dark),
-	})
+local function SkinUrl(assetId)
+	-- Decal thumb format (user-specified)
+	return "rbxthumb://type=Asset&id=" .. tostring(assetId) .. "&w=420&h=420"
 end
 
--- Dedicated background layer (more reliable than only MainHubFrame.Image)
+-- Dedicated background layer for script skins (decal)
 local HubBg = MainHubFrame:FindFirstChild("HubBackground")
 if not HubBg then
 	HubBg = Instance.new("ImageLabel")
@@ -3291,9 +3296,8 @@ if not HubBg then
 	HubBg.ZIndex = 0
 	HubBg.Parent = MainHubFrame
 end
-local function SkinUrl(assetId)
-	return "rbxthumb://type=Asset&id=" .. tostring(assetId) .. "&w=420&h=420"
-end
+Instance.new("UICorner", HubBg).CornerRadius = UDim.new(0, 18)
+
 local function SetScriptSkin(assetId, soft)
 	currentSkinId = tonumber(assetId) or assetId
 	local url = SkinUrl(currentSkinId)
@@ -3322,53 +3326,65 @@ local function SetScriptSkin(assetId, soft)
 	end
 end
 
+-- Color fills only (NOT strokes / lines / text outlines)
 local function ApplyUISkin(skin)
 	currentUISkin = skin
-	-- update global theme palette used by buttons/toggles
-	ThemeColors.PureWhite = skin.accent
-	ThemeColors.SoftWhite = skin.mid
-	ThemeColors.MidGray = skin.mid
-	ThemeColors.LightGray = skin.mid
-	ThemeColors.Gold = skin.accent
-	ThemeColors.GoldLight = skin.mid
-	ThemeColors.GoldDark = skin.dark
+	-- body stays black-ish; accent replaces previous white/gray accents in fills & icons
+	ThemeColors.ButtonNormal = Color3.fromRGB(16, 16, 16)
+	ThemeColors.ButtonHover = Color3.fromRGB(
+		math.clamp(math.floor(skin.accent.R * 255 * 0.25 + 30), 0, 255),
+		math.clamp(math.floor(skin.accent.G * 255 * 0.25 + 30), 0, 255),
+		math.clamp(math.floor(skin.accent.B * 255 * 0.25 + 30), 0, 255)
+	)
+	ThemeColors.ButtonPress = Color3.fromRGB(8, 8, 8)
 	if Theme then
-		Theme["Color Stroke"] = skin.accent
+		Theme["Color Button"] = ThemeColors.ButtonNormal
+		Theme["Color TextBox"] = Color3.fromRGB(22, 22, 22)
 		Theme["Color Theme"] = skin.dark
-		Theme["Color Text"] = Color3.fromRGB(255, 255, 255)
-		Theme["Color Dark Text"] = skin.mid
-		Theme["Color Button"] = Color3.fromRGB(16, 16, 16)
 	end
 	pcall(function()
-		if Stroke then Stroke.Color = skin.accent end
-		if StrokeGradient then StrokeGradient.Color = SkinGradient() end
-		if GlowStroke then GlowStroke.Color = skin.accent end
-		for _, st in ipairs(themedStrokes) do
-			if st and st.Parent then
-				st.Color = skin.accent
-				local g = st:FindFirstChildOfClass("UIGradient")
-				if g then g.Color = SkinGradient() end
+		-- Toggle open/close icon tint
+		if ToggleButton then
+			ToggleButton.ImageColor3 = skin.accent
+		end
+		-- Top bar icon buttons (fills/icons only, not strokes)
+		for _, btn in ipairs({ SettingsButton, CloseButton, MinimizeButton, MusicButton, FontButton }) do
+			if btn and btn:IsA("ImageButton") then
+				btn.ImageColor3 = skin.accent
 			end
 		end
+		if LangIcon then LangIcon.ImageColor3 = skin.accent end
+		if TitleIcon then TitleIcon.ImageColor3 = skin.accent end
+		-- Interior interactive backgrounds (buttons/toggles) — skip strokes
 		if ScreenGuiHub then
 			for _, obj in ipairs(ScreenGuiHub:GetDescendants()) do
 				if obj:IsA("UIStroke") then
-					local skip = obj.Parent and (obj.Parent.Name == "GoldSparkle" or obj.Parent.Name == "PersonCircle")
-					if not skip then
-						obj.Color = skin.accent
-						local g = obj:FindFirstChildOfClass("UIGradient")
-						if g then g.Color = SkinGradient() end
-					end
-				elseif obj:IsA("ImageLabel") or obj:IsA("ImageButton") then
-					if obj.ImageColor3 and obj ~= HubBg and obj.Name ~= "HubBackground" and obj.Name ~= "Cloud" then
-						local n = string.lower(obj.Name or "")
-						if n == "close" or n == "minimize" or n == "settings" or n == "music" or n == "font" or n == "titleicon" or obj.Parent == TopBar or (obj.Parent and obj.Parent.Name == "Buttons") then
-							obj.ImageColor3 = skin.accent
+					-- do not recolor borders/lines
+				elseif obj:IsA("Frame") or obj:IsA("TextButton") or obj:IsA("ImageButton") then
+					local n = string.lower(obj.Name or "")
+					if n == "hubbackground" or n == "cloud" or n == "edgeairhub" then
+						-- skip
+					elseif obj:GetAttribute("ZenixNoSkin") then
+						-- skip
+					elseif obj:IsA("TextButton") or obj:IsA("ImageButton") then
+						-- subtle accent on interactive button backgrounds that were near black/gray
+						local c = obj.BackgroundColor3
+						local r, g, b = c.R * 255, c.G * 255, c.B * 255
+						if r < 55 and g < 55 and b < 55 and obj.BackgroundTransparency < 0.9 then
+							obj.BackgroundColor3 = Color3.fromRGB(
+								math.clamp(math.floor(skin.dark.R * 255 * 0.35 + 12), 0, 255),
+								math.clamp(math.floor(skin.dark.G * 255 * 0.35 + 12), 0, 255),
+								math.clamp(math.floor(skin.dark.B * 255 * 0.35 + 12), 0, 255)
+							)
 						end
 					end
-				elseif obj:IsA("TextLabel") or obj:IsA("TextButton") then
-					if obj.TextColor3 == ThemeColors.PureWhite or obj.TextColor3 == Color3.fromRGB(255,255,255) then
-						-- keep text readable white
+				elseif obj:IsA("ImageLabel") then
+					local n = string.lower(obj.Name or "")
+					if n ~= "hubbackground" and n ~= "cloud" and obj ~= HubBg then
+						-- only recolor pure white icons slightly toward accent if they are UI chrome icons
+						if obj.Parent and (obj.Parent == TopBar or (obj.Parent.Name == "Buttons")) then
+							obj.ImageColor3 = skin.accent
+						end
 					end
 				end
 			end
@@ -3377,12 +3393,10 @@ local function ApplyUISkin(skin)
 	if autoSkinSelect and COLOR_AUTO_SKIN[skin.id] then
 		SetScriptSkin(COLOR_AUTO_SKIN[skin.id], true)
 	end
-	if _G.ZENIX_ApplyNotchSkin then
-		pcall(_G.ZENIX_ApplyNotchSkin, skin)
-	end
+	-- do NOT touch intro notches
 end
 
--- Edge air glow on hub
+-- Edge air (keep white/neutral stroke — no skin recolor)
 do
 	local edge = MainHubFrame:FindFirstChild("EdgeAirHub")
 	if not edge then
@@ -3396,58 +3410,43 @@ do
 		edge.Parent = MainHubFrame
 		local st = Instance.new("UIStroke")
 		st.Thickness = 2.2
-		st.Color = currentUISkin.accent
-		st.Transparency = 0.7
+		st.Color = Color3.fromRGB(255, 255, 255)
+		st.Transparency = 0.72
 		st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		st.Parent = edge
-		Instance.new("UICorner", edge).CornerRadius = UDim.new(0, 18)
-		local g = Instance.new("UIGradient")
-		g.Color = SkinGradient()
-		g.Parent = st
-		SafeInsert(activeGradients, g)
-		RegisterThemedStroke(st)
+		Instance.new("UICorner", edge).CornerRadius = UDim.new(0, 20)
 	end
 end
-RegisterThemedStroke(Stroke)
-pcall(function() RegisterThemedStroke(ToggleButton:FindFirstChildOfClass("UIStroke")) end)
 
-local settingsHolder = ScreenGuiHub:FindFirstChild("SettingsAntiClick")
+-- Settings panel INSIDE the hub
+local settingsHolder = MainHubFrame:FindFirstChild("SettingsPanel")
 if settingsHolder then settingsHolder:Destroy() end
-settingsHolder = Create("TextButton", {
-	Parent = ScreenGuiHub,
-	Name = "SettingsAntiClick",
-	Size = UDim2.new(1, 0, 1, 0),
-	BackgroundTransparency = 1,
-	Text = "",
-	Visible = false,
-	ZIndex = 500,
-	Active = true
-})
-local settingsFrame = Create("Frame", {
-	Parent = settingsHolder,
-	Name = "SettingsFrame",
-	Size = UDim2.new(0, 240, 0, 280),
-	Position = UDim2.new(1, -10, 0, 40),
-	AnchorPoint = Vector2.new(1, 0),
-	BackgroundColor3 = Color3.fromRGB(8, 8, 8),
-	BorderSizePixel = 0,
-	ZIndex = 501,
-	ClipsDescendants = true
-})
-redzlib.Elements["Corner"](settingsFrame, UDim.new(0, 12))
-ApplyMetallicBorder(settingsFrame, 1.8)
-local settingsScroll = Create("ScrollingFrame", {
-	Parent = settingsFrame,
-	Size = UDim2.new(1, -10, 1, -10),
-	Position = UDim2.fromOffset(5, 5),
-	BackgroundTransparency = 1,
-	BorderSizePixel = 0,
-	ScrollBarThickness = 3,
-	ScrollBarImageColor3 = Color3.fromRGB(200,200,200),
-	CanvasSize = UDim2.new(0, 0, 0, 0),
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-	ZIndex = 502
-})
+settingsHolder = Instance.new("Frame")
+settingsHolder.Name = "SettingsPanel"
+settingsHolder.Size = UDim2.new(0, 230, 0, 260)
+settingsHolder.Position = UDim2.new(1, -8, 0, 34)
+settingsHolder.AnchorPoint = Vector2.new(1, 0)
+settingsHolder.BackgroundColor3 = Color3.fromRGB(8, 8, 8)
+settingsHolder.BackgroundTransparency = 0.05
+settingsHolder.BorderSizePixel = 0
+settingsHolder.Visible = false
+settingsHolder.ZIndex = 80
+settingsHolder.ClipsDescendants = true
+settingsHolder.Parent = MainHubFrame
+Instance.new("UICorner", settingsHolder).CornerRadius = UDim.new(0, 16)
+ApplyMetallicBorder(settingsHolder, 1.6)
+
+local settingsScroll = Instance.new("ScrollingFrame")
+settingsScroll.Size = UDim2.new(1, -10, 1, -10)
+settingsScroll.Position = UDim2.fromOffset(5, 5)
+settingsScroll.BackgroundTransparency = 1
+settingsScroll.BorderSizePixel = 0
+settingsScroll.ScrollBarThickness = 3
+settingsScroll.ScrollBarImageColor3 = Color3.fromRGB(200, 200, 200)
+settingsScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+settingsScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+settingsScroll.ZIndex = 81
+settingsScroll.Parent = settingsHolder
 local settingsList = Instance.new("UIListLayout")
 settingsList.Padding = UDim.new(0, 6)
 settingsList.SortOrder = Enum.SortOrder.LayoutOrder
@@ -3460,25 +3459,24 @@ settingsPad.PaddingRight = UDim.new(0, 2)
 settingsPad.Parent = settingsScroll
 
 local head = Instance.new("Frame")
-head.Size = UDim2.new(1, 0, 0, 48)
+head.Size = UDim2.new(1, 0, 0, 46)
 head.BackgroundTransparency = 1
 head.LayoutOrder = 1
-head.ZIndex = 503
+head.ZIndex = 82
 head.Parent = settingsScroll
 local avH = Instance.new("Frame")
-avH.Size = UDim2.fromOffset(40, 40)
+avH.Size = UDim2.fromOffset(38, 38)
 avH.Position = UDim2.fromOffset(2, 4)
-avH.BackgroundColor3 = Color3.fromRGB(20,20,20)
+avH.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
 avH.BorderSizePixel = 0
-avH.ZIndex = 504
+avH.ZIndex = 83
 avH.Parent = head
 Instance.new("UICorner", avH).CornerRadius = UDim.new(1, 0)
-ApplyMetallicBorder(avH, 1.2)
 local avImg = Instance.new("ImageLabel")
-avImg.Size = UDim2.fromScale(1,1)
+avImg.Size = UDim2.fromScale(1, 1)
 avImg.BackgroundTransparency = 1
 avImg.ScaleType = Enum.ScaleType.Crop
-avImg.ZIndex = 505
+avImg.ZIndex = 84
 avImg.Parent = avH
 Instance.new("UICorner", avImg).CornerRadius = UDim.new(1, 0)
 pcall(function()
@@ -3488,37 +3486,37 @@ pcall(function()
 	avImg.Image = url or ("rbxthumb://type=AvatarHeadShot&id=" .. tostring(uid) .. "&w=420&h=420")
 end)
 local wel = Instance.new("TextLabel")
-wel.Size = UDim2.new(1, -52, 0, 36)
-wel.Position = UDim2.fromOffset(48, 6)
+wel.Size = UDim2.new(1, -50, 0, 34)
+wel.Position = UDim2.fromOffset(46, 6)
 wel.BackgroundTransparency = 1
 wel.Text = "Welcome to Zenix dark joker"
-wel.TextColor3 = Color3.fromRGB(255,255,255)
+wel.TextColor3 = Color3.fromRGB(255, 255, 255)
 wel.FontFace = UIFontFace
-wel.TextSize = 12
+wel.TextSize = 11
 wel.TextXAlignment = Enum.TextXAlignment.Left
 wel.TextWrapped = true
-wel.ZIndex = 504
+wel.ZIndex = 83
 wel.Parent = head
 
 local colorsTitle = Instance.new("TextLabel")
-colorsTitle.Size = UDim2.new(1, 0, 0, 16)
+colorsTitle.Size = UDim2.new(1, 0, 0, 15)
 colorsTitle.BackgroundTransparency = 1
 colorsTitle.Text = "Notch / UI colors"
-colorsTitle.TextColor3 = Color3.fromRGB(220,220,220)
+colorsTitle.TextColor3 = Color3.fromRGB(220, 220, 220)
 colorsTitle.FontFace = UIFontFace
 colorsTitle.TextSize = 11
 colorsTitle.TextXAlignment = Enum.TextXAlignment.Left
 colorsTitle.LayoutOrder = 2
-colorsTitle.ZIndex = 503
+colorsTitle.ZIndex = 82
 colorsTitle.Parent = settingsScroll
-pcall(function() BindBilingual(colorsTitle, { ar = "ألوان النوتش / الواجهة", en = "Notch / UI colors" }, true) end)
+pcall(function() BindBilingual(colorsTitle, { ar = "ألوان الواجهة", en = "UI colors" }, true) end)
 
 local colorsGrid = Instance.new("Frame")
 colorsGrid.Size = UDim2.new(1, 0, 0, 0)
 colorsGrid.AutomaticSize = Enum.AutomaticSize.Y
 colorsGrid.BackgroundTransparency = 1
 colorsGrid.LayoutOrder = 3
-colorsGrid.ZIndex = 503
+colorsGrid.ZIndex = 82
 colorsGrid.Parent = settingsScroll
 local colorsLayout = Instance.new("UIListLayout")
 colorsLayout.Padding = UDim.new(0, 4)
@@ -3528,29 +3526,24 @@ colorsLayout.Parent = colorsGrid
 for i, skin in ipairs(UI_SKINS) do
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.new(1, 0, 0, 24)
-	btn.BackgroundColor3 = Color3.fromRGB(14,14,14)
+	btn.BackgroundColor3 = Color3.fromRGB(14, 14, 14)
 	btn.BackgroundTransparency = 0.05
 	btn.Text = "  " .. skin.name
-	btn.TextColor3 = Color3.fromRGB(240,240,240)
+	btn.TextColor3 = Color3.fromRGB(240, 240, 240)
 	btn.FontFace = UIFontFace
 	btn.TextSize = 11
 	btn.TextXAlignment = Enum.TextXAlignment.Left
 	btn.AutoButtonColor = false
 	btn.LayoutOrder = i
-	btn.ZIndex = 504
+	btn.ZIndex = 83
 	btn.Parent = colorsGrid
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
-	local st = Instance.new("UIStroke")
-	st.Color = skin.accent
-	st.Thickness = 1
-	st.Transparency = 0.2
-	st.Parent = btn
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 16)
 	local prev = Instance.new("Frame")
 	prev.Size = UDim2.fromOffset(12, 12)
 	prev.Position = UDim2.new(1, -18, 0.5, -6)
 	prev.BackgroundColor3 = skin.accent
 	prev.BorderSizePixel = 0
-	prev.ZIndex = 505
+	prev.ZIndex = 84
 	prev.Parent = btn
 	Instance.new("UICorner", prev).CornerRadius = UDim.new(1, 0)
 	SafeConnect(btn.Activated, function()
@@ -3560,15 +3553,15 @@ for i, skin in ipairs(UI_SKINS) do
 end
 
 local skinTitle = Instance.new("TextLabel")
-skinTitle.Size = UDim2.new(1, 0, 0, 16)
+skinTitle.Size = UDim2.new(1, 0, 0, 15)
 skinTitle.BackgroundTransparency = 1
 skinTitle.Text = "Script Skin :"
-skinTitle.TextColor3 = Color3.fromRGB(220,220,220)
+skinTitle.TextColor3 = Color3.fromRGB(220, 220, 220)
 skinTitle.FontFace = UIFontFace
 skinTitle.TextSize = 11
 skinTitle.TextXAlignment = Enum.TextXAlignment.Left
 skinTitle.LayoutOrder = 4
-skinTitle.ZIndex = 503
+skinTitle.ZIndex = 82
 skinTitle.Parent = settingsScroll
 pcall(function() BindBilingual(skinTitle, { ar = "مظهر السكربت :", en = "Script Skin :" }, true) end)
 
@@ -3577,29 +3570,24 @@ skinsGrid.Size = UDim2.new(1, 0, 0, 0)
 skinsGrid.AutomaticSize = Enum.AutomaticSize.Y
 skinsGrid.BackgroundTransparency = 1
 skinsGrid.LayoutOrder = 5
-skinsGrid.ZIndex = 503
+skinsGrid.ZIndex = 82
 skinsGrid.Parent = settingsScroll
 local skinsLayout = Instance.new("UIGridLayout")
-skinsLayout.CellSize = UDim2.fromOffset(52, 40)
+skinsLayout.CellSize = UDim2.fromOffset(50, 38)
 skinsLayout.CellPadding = UDim2.fromOffset(5, 5)
 skinsLayout.SortOrder = Enum.SortOrder.LayoutOrder
 skinsLayout.Parent = skinsGrid
 
 for i, id in ipairs(SCRIPT_SKINS) do
 	local b = Instance.new("ImageButton")
-	b.BackgroundColor3 = Color3.fromRGB(12,12,12)
+	b.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
 	b.Image = SkinUrl(id)
 	b.ScaleType = Enum.ScaleType.Crop
 	b.AutoButtonColor = false
 	b.LayoutOrder = i
-	b.ZIndex = 504
+	b.ZIndex = 83
 	b.Parent = skinsGrid
-	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
-	local st = Instance.new("UIStroke")
-	st.Color = Color3.fromRGB(255,255,255)
-	st.Thickness = 1
-	st.Transparency = 0.45
-	st.Parent = b
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 16)
 	SafeConnect(b.Activated, function()
 		SetScriptSkin(id, true)
 		CreateNotification(D().skinApplied or "Skin applied", 2)
@@ -3608,22 +3596,22 @@ end
 
 local autoRow = Instance.new("Frame")
 autoRow.Size = UDim2.new(1, 0, 0, 28)
-autoRow.BackgroundColor3 = Color3.fromRGB(14,14,14)
+autoRow.BackgroundColor3 = Color3.fromRGB(14, 14, 14)
 autoRow.BackgroundTransparency = 0.05
 autoRow.LayoutOrder = 6
-autoRow.ZIndex = 503
+autoRow.ZIndex = 82
 autoRow.Parent = settingsScroll
-Instance.new("UICorner", autoRow).CornerRadius = UDim.new(0, 6)
+Instance.new("UICorner", autoRow).CornerRadius = UDim.new(0, 16)
 local autoLbl = Instance.new("TextLabel")
 autoLbl.Size = UDim2.new(1, -54, 1, 0)
 autoLbl.Position = UDim2.fromOffset(8, 0)
 autoLbl.BackgroundTransparency = 1
 autoLbl.Text = "Automatic selection"
-autoLbl.TextColor3 = Color3.fromRGB(240,240,240)
+autoLbl.TextColor3 = Color3.fromRGB(240, 240, 240)
 autoLbl.FontFace = UIFontFace
 autoLbl.TextSize = 11
 autoLbl.TextXAlignment = Enum.TextXAlignment.Left
-autoLbl.ZIndex = 504
+autoLbl.ZIndex = 83
 autoLbl.Parent = autoRow
 pcall(function() BindBilingual(autoLbl, { ar = "اختيار تلقائي", en = "Automatic selection" }, true) end)
 local autoBtn = Instance.new("TextButton")
@@ -3631,13 +3619,13 @@ autoBtn.Size = UDim2.fromOffset(40, 20)
 autoBtn.Position = UDim2.new(1, -46, 0.5, -10)
 autoBtn.BackgroundColor3 = Color3.fromRGB(40, 120, 40)
 autoBtn.Text = "ON"
-autoBtn.TextColor3 = Color3.fromRGB(255,255,255)
+autoBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 autoBtn.FontFace = UIFontFace
 autoBtn.TextSize = 10
 autoBtn.AutoButtonColor = false
-autoBtn.ZIndex = 504
+autoBtn.ZIndex = 83
 autoBtn.Parent = autoRow
-Instance.new("UICorner", autoBtn).CornerRadius = UDim.new(0, 5)
+Instance.new("UICorner", autoBtn).CornerRadius = UDim.new(0, 14)
 SafeConnect(autoBtn.Activated, function()
 	autoSkinSelect = not autoSkinSelect
 	autoBtn.Text = autoSkinSelect and "ON" or "OFF"
@@ -3647,27 +3635,38 @@ SafeConnect(autoBtn.Activated, function()
 	end
 end)
 
-local function PositionSettingsUnderButton()
-	pcall(function()
-		local abs = SettingsButton.AbsolutePosition
-		local size = SettingsButton.AbsoluteSize
-		local parentAbs = ScreenGuiHub.AbsolutePosition
-		local x = abs.X - parentAbs.X + size.X
-		local y = abs.Y - parentAbs.Y + size.Y + 6
-		settingsFrame.AnchorPoint = Vector2.new(1, 0)
-		settingsFrame.Position = UDim2.fromOffset(x, y)
-	end)
-end
-
-SafeConnect(settingsHolder.Activated, function() settingsHolder.Visible = false end)
 SafeConnect(SettingsButton.Activated, function()
 	settingsHolder.Visible = not settingsHolder.Visible
-	if settingsHolder.Visible then
-		PositionSettingsUnderButton()
-	end
+	settingsHolder.Position = UDim2.new(1, -8, 0, 34)
 end)
-SafeConnect(SettingsButton.MouseEnter, function() Tween(SettingsButton, { ImageColor3 = currentUISkin.accent }, 0.1) end)
-SafeConnect(SettingsButton.MouseLeave, function() Tween(SettingsButton, { ImageColor3 = ThemeColors.PureWhite }, 0.1) end)
+
+-- Soft transparency for top-right chrome buttons
+local chromeBtns = { SettingsButton, CloseButton, MinimizeButton, MusicButton, FontButton, LangButton }
+for _, b in ipairs(chromeBtns) do
+	if b then
+		pcall(function()
+			if b:IsA("ImageButton") then
+				b.ImageTransparency = 0.35
+			elseif b:IsA("TextButton") then
+				b.BackgroundTransparency = 0.35
+			end
+		end)
+		SafeConnect(b.MouseEnter, function()
+			if b:IsA("ImageButton") then
+				Tween(b, { ImageTransparency = 0 }, 0.18)
+			else
+				Tween(b, { BackgroundTransparency = 0.1 }, 0.18)
+			end
+		end)
+		SafeConnect(b.MouseLeave, function()
+			if b:IsA("ImageButton") then
+				Tween(b, { ImageTransparency = 0.35 }, 0.22)
+			else
+				Tween(b, { BackgroundTransparency = 0.35 }, 0.22)
+			end
+		end)
+	end
+end
 
 pcall(function() SetScriptSkin(SCRIPT_SKINS[1], false) end)
 
@@ -4624,7 +4623,12 @@ function CreateTab(TabName, Extra, IsDev)
 			AutoButtonColor = false,
 			ZIndex = 16
 		})
-		redzlib.Elements["Corner"](valueBtn, UDim.new(0, 6))
+		SafeInsert(localizationTargets, function()
+			if valueBtn and valueBtn.Parent then
+				pcall(function() valueBtn.Text = OptText(selected) end)
+			end
+		end)
+		redzlib.Elements["Corner"](valueBtn, UDim.new(0, 12))
 		ApplyMetallicBorder(valueBtn, 1.4)
 		local valueAvatar = Instance.new("ImageLabel")
 		valueAvatar.Name = "ValueAvatar"
@@ -5032,7 +5036,7 @@ local function BuildDevelopersTab()
 		tikBtn.ZIndex = 16
 		tikBtn.AutoButtonColor = false
 		tikBtn.Parent = btnRow
-		Instance.new("UICorner", tikBtn).CornerRadius = UDim.new(0, 6)
+		Instance.new("UICorner", tikBtn).CornerRadius = UDim.new(0, 12)
 		SafeConnect(tikBtn.Activated, function() CopyText(tiktokLink, D().copyTikTok) end)
 		local secondBtn = Instance.new("ImageButton")
 		secondBtn.Size = UDim2.fromOffset(22, 22)
@@ -5043,7 +5047,7 @@ local function BuildDevelopersTab()
 		secondBtn.ZIndex = 16
 		secondBtn.AutoButtonColor = false
 		secondBtn.Parent = btnRow
-		Instance.new("UICorner", secondBtn).CornerRadius = UDim.new(0, 6)
+		Instance.new("UICorner", secondBtn).CornerRadius = UDim.new(0, 12)
 		SafeConnect(secondBtn.Activated, function()
 			if isDeveloper then
 				CopyText("Zenix discord user is zenix.z", D().copyDiscord)
@@ -5086,7 +5090,7 @@ local function BuildDevelopersTab()
 		paper.BorderSizePixel = 0
 		paper.ZIndex = 14
 		paper.Parent = PapersContainer
-		Instance.new("UICorner", paper).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", paper).CornerRadius = UDim.new(0, 16)
 		ApplyMetallicBorder(paper, 2.2)
 		local list = Instance.new("UIListLayout")
 		list.Padding = UDim.new(0, 6)
