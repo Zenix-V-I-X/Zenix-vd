@@ -1,6 +1,7 @@
+-- Zenix AI V7 FULL - كامل + كل local صار global + إصلاح خطأ السطر 372 (number + boolean)
 -- Zenix AI V6 FULL - كامل + كل local صار global (مافيش local خالص، عشان حد 200)
 -- عدد local المتبقي: 0 (غير الكلمات جوه النصوص والامثلة)
--- Zenix V5 FULL - Pure Lua 5.1 compat (no +=, no continue, no : number, no //), 100 locals + globals, pcall everywhere
+-- Zenix V5 FULL - Pure Lua 5.1 compat (no = no + , no continue, no : number, no //), 100 locals + globals, pcall everywhere
 -- Zenix V5 (Lua 5.1 compat): Top-level locals split into LOCAL (first 100 vars, lines 1-46) + GLOBAL (rest) to stay under Lua/Luau 200-local limit. Globals are marked with -- GLOBAL.
 _G2 = _G
 function _safeCall(fn, ...)
@@ -369,7 +370,7 @@ do
 	d = 0
 	for i = 0, 167 do
 		st.starts[i + 1] = d
-		d = d + (i % 6 == 5) and 0.05 or 0.04
+		d = d + ((i % 6 == 5) and 0.05 or 0.04)
 		st.offsets[i + 1] = v2(0, 0)
 	end
 	st.totalDur = d
