@@ -1,9 +1,15 @@
--- Zenix AI V8 FULL - كامل + كل local صار global ما عدا متغيرات التشفير المؤقتة (عشان ما تبوظش v2/pad/K)
--- Zenix AI V7 FULL - كامل + كل local صار global + إصلاح خطأ السطر 372 (number + boolean)
--- Zenix AI V6 FULL - كامل + كل local صار global (مافيش local خالص، عشان حد 200)
--- عدد local المتبقي: 0 (غير الكلمات جوه النصوص والامثلة)
--- Zenix V5 FULL - Pure Lua 5.1 compat (no = no + , no continue, no : number, no //), 100 locals + globals, pcall everywhere
--- Zenix V5 (Lua 5.1 compat): Top-level locals split into LOCAL (first 100 vars, lines 1-46) + GLOBAL (rest) to stay under Lua/Luau 200-local limit. Globals are marked with -- GLOBAL.
+_zenixMainOk, _zenixMainErr = pcall(function()
+local function _guardHelpers()
+pcall(function() if type(v2) ~= "function" then v2 = Vector2.new end end)
+pcall(function() if type(c3) ~= "function" then c3 = Color3.new end end)
+pcall(function() if type(u2) ~= "function" then u2 = UDim2.new end end)
+pcall(function() if type(u2s) ~= "function" then u2s = UDim2.fromScale end end)
+pcall(function() if type(u2o) ~= "function" then u2o = UDim2.fromOffset end end)
+pcall(function() if type(u1) ~= "function" then u1 = UDim.new end end)
+pcall(function() if type(cSeq) ~= "function" then cSeq = ColorSequence.new end end)
+pcall(function() if type(cKp) ~= "function" then cKp = ColorSequenceKeypoint.new end end)
+pcall(function() if type(rand) ~= "function" then rand = function() return "Zenix" .. tostring(math.random(1000000)) end end end)
+end
 _G2 = _G
 function _safeCall(fn, ...)
 	ok, res = pcall(fn, ...)
@@ -154,7 +160,6 @@ type, typeof, tostring, tonumber, next, select, error, setmetatable = type, type
 game, workspace, tWait = game, workspace, task.wait
 uLen, uOff, uChar = utf8.len, utf8.offset, utf8.char
 
---!snv:jit_max
 function rand()
 	return char(
 		randInt(65,90), randInt(97,122), randInt(48,57), randInt(97,122),
@@ -195,33 +200,33 @@ userStroke = c3(0.70,0.70,0.70)
 
 cAnc, lAnc, rAnc = v2(0.5,0.5), v2(0,0.5), v2(1,0.5)
 mainRad, cardRad, itemRad, circRad = u1(0,18), u1(0,10), u1(0,6), u1(0.5,0)
-bMode, rJoin = Enum.ApplyStrokeMode.Border, Enum.LineJoinMode.Round -- GLOBAL (was local, split to stay under 200)
-autoY, autoXY = Enum.AutomaticSize.Y, Enum.AutomaticSize.XY -- GLOBAL (was local, split to stay under 200)
-twFast = TweenInfo.new(0.18, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out) -- GLOBAL (was local, split to stay under 200)
-twMid = TweenInfo.new(0.24, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out) -- GLOBAL (was local, split to stay under 200)
-interThin = _safeFont(12187365364) -- GLOBAL (was local, split to stay under 200)
-brandSeq = cSeq(c3(0.55,0.55,0.55), white) -- GLOBAL (was local, split to stay under 200)
-selBar = c3(0.90,0.90,0.90) -- GLOBAL (was local, split to stay under 200)
-K = tFreeze({ -- GLOBAL (was local, split to stay under 200)
+bMode, rJoin = Enum.ApplyStrokeMode.Border, Enum.LineJoinMode.Round
+autoY, autoXY = Enum.AutomaticSize.Y, Enum.AutomaticSize.XY
+twFast = TweenInfo.new(0.18, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
+twMid = TweenInfo.new(0.24, Enum.EasingStyle.Cubic, Enum.EasingDirection.Out)
+interThin = _safeFont(12187365364)
+brandSeq = cSeq(c3(0.55,0.55,0.55), white)
+selBar = c3(0.90,0.90,0.90)
+K = tFreeze({
 	okBg = c3(0.12,0.12,0.12), okStroke = c3(0.45,0.45,0.45), okTxt = c3(0.85,0.85,0.85),
 	badBg = c3(0.18,0.18,0.18), badStroke = c3(0.50,0.50,0.50), codeFg = c3(0.92,0.92,0.92),
 	twBack = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 	runSeq = cSeq(c3(0.40,0.40,0.40), c3(0.75,0.75,0.75))
 })
-shimSeq = cSeq({ cKp(0, c3(0.55,0.55,0.55)), cKp(0.5, white), cKp(1, c3(0.55,0.55,0.55)) }) -- GLOBAL (was local, split to stay under 200)
-alL, alC, alR = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right -- GLOBAL (was local, split to stay under 200)
-vaT, vaC = Enum.TextYAlignment.Top, Enum.TextYAlignment.Center -- GLOBAL (was local, split to stay under 200)
-trEnd, trNone = Enum.TextTruncate.AtEnd, Enum.TextTruncate.None -- GLOBAL (was local, split to stay under 200)
-fdH, fdV, pbDone, sdY = Enum.FillDirection.Horizontal, Enum.FillDirection.Vertical, Enum.PlaybackState.Completed, Enum.ScrollingDirection.Y -- GLOBAL (was local, split to stay under 200)
+shimSeq = cSeq({ cKp(0, c3(0.55,0.55,0.55)), cKp(0.5, white), cKp(1, c3(0.55,0.55,0.55)) })
+alL, alC, alR = Enum.TextXAlignment.Left, Enum.TextXAlignment.Center, Enum.TextXAlignment.Right
+vaT, vaC = Enum.TextYAlignment.Top, Enum.TextYAlignment.Center
+trEnd, trNone = Enum.TextTruncate.AtEnd, Enum.TextTruncate.None
+fdH, fdV, pbDone, sdY = Enum.FillDirection.Horizontal, Enum.FillDirection.Vertical, Enum.PlaybackState.Completed, Enum.ScrollingDirection.Y
 
-function decal(id) return "rbxthumb://type=Asset&id=" .. id .. "&w=150&h=150" end -- GLOBAL (was local, split to stay under 200)
-function tw(o, info, goal) if not TweenService then return nil end ok, t2 = pcall(function() return TweenService:Create(o, info, goal) end) if ok then return t2 end if warn then pcall(warn, "[Zenix AI] Tween failed: " .. tostring(t2)) end return nil end -- GLOBAL (was local, split to stay under 200)
+function decal(id) return "rbxthumb://type=Asset&id=" .. id .. "&w=150&h=150" end
+function tw(o, info, goal) if not TweenService then return nil end ok, t2 = pcall(function() return TweenService:Create(o, info, goal) end) if ok then return t2 end if warn then pcall(warn, "[Zenix AI] Tween failed: " .. tostring(t2)) end return nil end
 
-defModels = tFreeze({ -- GLOBAL (was local, split to stay under 200)
+defModels = tFreeze({
 	ZenixAI = "Zenix AI"
 })
 
-cfg = { -- GLOBAL (was local, split to stay under 200)
+cfg = {
 	provider = "Zenix AI",
 	apiKeys = { ["Zenix AI"] = "" },
 	models = { ZenixAI = "Zenix AI" },
@@ -233,11 +238,11 @@ cfg = { -- GLOBAL (was local, split to stay under 200)
 	effort = { ["Zenix AI"] = "auto" }
 }
 
-provIcons = { -- GLOBAL (was local, split to stay under 200)
+provIcons = {
 	ZenixAI = decal(110790436463173)
 }
 
-st = { -- GLOBAL (was local, split to stay under 200)
+st = {
 	drawerW = 210,
 	effortW = 72,
 	plusW = 38,
@@ -260,14 +265,13 @@ st = { -- GLOBAL (was local, split to stay under 200)
 	showingSend = false
 }
 
-formatInline, parseSegments, frameAtTime, applyLoaderUri, scanMentions = nil -- GLOBAL (was local, split to stay under 200)
+formatInline, parseSegments, frameAtTime, applyLoaderUri, scanMentions = nil
 do
 	function esc(s)
 		if not find(s, "[&<>]") then return s end
 		return gsub(gsub(gsub(s, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
 	end
 	mPat = "^:%a+%(%s*[\"'][^\"']*[\"']%s*%)"
-	--!snv:jit_max
 	function _scanMentions(s)
 		out, pos, len = {}, 1, #s
 		while true do
@@ -328,7 +332,6 @@ do
 		return w, pl
 	end
 
-	--!snv:jit_max
 	function parseRaw(raw)
 		segs, pos, len = {}, 1, #raw
 		while pos <= len do
@@ -378,7 +381,6 @@ do
 	tFreeze(st.starts)
 
 	starts = st.starts
-	--!snv:jit_max
 	function getFrameAtTime(t)
 		lo, hi = 1, 168
 		while lo < hi do
@@ -399,12 +401,12 @@ do
 	end
 end
 
-function privPath(p) -- GLOBAL (was local, split to stay under 200)
+function privPath(p)
 	p = lower(p)
 	return find(p, "zenix/internal", 1, true) ~= nil or find(p, "zenix/profiles/[^/]*/internal") ~= nil
 end
 
-httpReq, setClip, doHttp, saveCfg, saveChats, loadChats, initCdn = nil -- GLOBAL (was local, split to stay under 200)
+httpReq, setClip, doHttp, saveCfg, saveChats, loadChats, initCdn = nil
 do
 	band, bxor, bnot, rrot, rsh, lsh = bit32.band, bit32.bxor, bit32.bnot, bit32.rrotate, bit32.rshift, bit32.lshift
 	Ks = {
@@ -418,7 +420,6 @@ do
 		0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
 	}
 	Ws = tCreate(64, 0)
-	--!snv:jit_max
 	function shaWords(msg)
 		local l = #msg
 		local bl = l * 8
@@ -455,7 +456,6 @@ do
 		c, h = char(i), fmt("%02x", i)
 		HE[c], HD[h] = h, c
 	end
-	--!snv:jit_max
 	function xorStr(s, k)
 		local l = #s
 		if l == 0 then return "" end
@@ -473,7 +473,6 @@ do
 	end
 	lrot = bit32.lrotate
 	F16 = "<I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4"
-	--!snv:jit_max
 	function chacha(s, key, nonce)
 		local l = #s
 		if l == 0 then return "" end
@@ -513,12 +512,10 @@ do
 		r = tConcat(out)
 		return pad2 > 0 and sub(r, 1, l) or r
 	end
-	--!snv:protect normal
 	function enc(pl, k)
 		nc = sub(shaHex(rand() .. clock() .. #pl), 1, 24)
 		return "BX257:" .. nc .. ":" .. gsub(chacha(pl, (gsub(k, "%x%x", HD)), (gsub(nc, "%x%x", HD))), ".", HE)
 	end
-	--!snv:protect normal
 	function dec(ci, k)
 		tag = sub(ci, 1, 6)
 		if tag == "BX257:" then return chacha((gsub(sub(ci, 32), "%x%x", HD)), (gsub(k, "%x%x", HD)), (gsub(sub(ci, 7, 30), "%x%x", HD))) end
@@ -611,7 +608,7 @@ do
 			if okJ then applyCfg(d) end
 		else
 			ob = readF(oldCfg)
-			k, rest = nil -- GLOBAL (was local, now global)
+			k, rest = nil
 			if ob then k, rest = match(ob, "^([0-9a-fA-F]+)\r?\n(.*)$") end
 			if k and #k == 64 then
 				oldKey = k
@@ -767,8 +764,9 @@ do
 	end
 end
 
-screenGui = iNew("ScreenGui") -- GLOBAL (was local, split to stay under 200)
-mainFrame = iNew("Frame") -- GLOBAL (was local, split to stay under 200)
+pcall(_guardHelpers)
+screenGui = iNew("ScreenGui")
+mainFrame = iNew("Frame")
 do
 	screenGui.Name, screenGui.AutoLocalize, screenGui.ResetOnSpawn, screenGui.IgnoreGuiInset, screenGui.ZIndexBehavior = rand(), false, false, true, Enum.ZIndexBehavior.Sibling
 	mainFrame.Name, mainFrame.Active, mainFrame.ClipsDescendants, mainFrame.AnchorPoint, mainFrame.Position, mainFrame.Size, mainFrame.BackgroundColor3, mainFrame.BorderSizePixel = rand(), true, true, cAnc, u2s(0.5, 0.5), u2s(0.72, 0.62), white, 0
@@ -793,7 +791,7 @@ do
 	ms.Parent = mainFrame
 end
 
-crn, strk, pad, icn, lbl, div, lst, mrow = nil -- GLOBAL (was local, split to stay under 200)
+crn, strk, pad, icn, lbl, div, lst, mrow = nil
 ;(function()
 	zero = u2o(0, 0)
 	noAuto = Enum.AutomaticSize.None
@@ -1335,7 +1333,7 @@ do
 	if not okP then pcall(function() screenGui.Parent = lp:WaitForChild("PlayerGui") end) end
 end
 
-setDrawerOpen, bindFeedback, showError = nil -- GLOBAL (was local, split to stay under 200)
+setDrawerOpen, bindFeedback, showError = nil
 ;(function()
 	isOpen, isSettings, isErr = false, false, false
 	retryCb = nil
@@ -1556,7 +1554,7 @@ setDrawerOpen, bindFeedback, showError = nil -- GLOBAL (was local, split to stay
 			fetching[prov] = true
 
 			spawn(function()
-				url, hdrs = nil -- GLOBAL (was local, now global)
+				url, hdrs = nil
 				if prov == "Gemini" then
 					url, hdrs = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=" .. key, { ["Content-Type"] = "application/json" }
 				elseif prov == "Claude" then
@@ -1699,7 +1697,7 @@ setDrawerOpen, bindFeedback, showError = nil -- GLOBAL (was local, split to stay
 	st.backButton.Activated:Connect(function() switchPage(false) end)
 end)()
 
-runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, argSummary, effortLevels, ensureWs, toolDisp = nil -- GLOBAL (was local, split to stay under 200)
+runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, argSummary, effortLevels, ensureWs, toolDisp = nil
 ;(function()
 	G = (getgenv and getgenv()) or _G
 	wf, rf, af = G.writefile or writefile, G.readfile or readfile, G.appendfile or appendfile
@@ -1777,7 +1775,6 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 		return res
 	end
 
-	--!snv:jit
 	function pathOf(inst)
 		if inst == game then return "game" end
 		segs, n, cur = {}, 0, inst
@@ -1813,7 +1810,6 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 		return nil
 	end
 
-	--!snv:jit
 	function resolve(path)
 		if path == nil then return game end
 		if type(path) ~= "string" then return nil, "path must be a string" end
@@ -1826,7 +1822,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 			c = sub(p, pos, pos)
 			if c == "." or c == "/" or c == "\\" then pos = pos + 1; c = sub(p, pos, pos) end
 			if pos > len then break end
-			seg = nil -- GLOBAL (was local, now global)
+			seg = nil
 			if c == "[" then
 				q = sub(p, pos + 1, pos + 1)
 				if q == '"' or q == "'" then
@@ -2070,7 +2066,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 		function pW(...) out("[warn] ", ...) end
 		sb = job and job.ws and sandbox(job)
 		hdr = sb and ("local " .. SBN .. "=...;") or "local print,warn=...;"
-		fn, err = nil -- GLOBAL (was local, now global)
+		fn, err = nil
 		if asExpr then
 			okC, f = pcall(lstr, hdr .. "return " .. code, "=zenix")
 			if okC and type(f) == "function" then fn = f end
@@ -2080,7 +2076,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 			if okC then fn, err = f, e else err = f end
 		end
 		if type(fn) ~= "function" then return nil, "Compile error: " .. tostring(err) end
-		res = nil -- GLOBAL (was local, now global)
+		res = nil
 		if sb then
 			res = runTimed(15, fn, pP, pW, sb.readfile, sb.isfile, sb.isfolder, sb.listfiles, sb.writefile, sb.appendfile, sb.makefolder, sb.delfile, sb.delfolder, sb.loadfile, sb.getcustomasset, sb.getsynasset, sb.getgenv)
 		else
@@ -2159,7 +2155,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 			res = {}
 			code, body = doHttp({ Url = "https://html.duckduckgo.com/html/", Method = "POST", Headers = { ["User-Agent"] = UA, ["Content-Type"] = "application/x-www-form-urlencoded", ["Accept-Language"] = "en-US,en;q=0.9" }, Body = "q=" .. enc .. "&kl=us-en" })
 			if code == 200 and type(body) == "string" then
-				last = nil -- GLOBAL (was local, now global)
+				last = nil
 				for attrs, inner in gmatch(body, "<a ([^>]*)>(.-)</a>") do
 					if find(attrs, "result__a", 1, true) then
 						if #res >= maxN then break end
@@ -2236,7 +2232,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 			url = str(a.url)
 			if not url or not match(url, "^https?://") then return "Error: url must start with http:// or https://" end
 			st0, mx = num(a.startChar, 1, 1), num(a.maxChars, 2000, 400, 6000)
-			text, title = nil -- GLOBAL (was local, now global)
+			text, title = nil
 			if pageCache.url == url then
 				text, title = pageCache.text, pageCache.title
 			else
@@ -2329,7 +2325,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 			end
 		end
 		if not s0 then return "Error: oldstr not found in " .. rel .. "." end
-		outStr, count = nil -- GLOBAL (was local, now global)
+		outStr, count = nil
 		if not all then
 			if find(src, oldS, e0 + 1, true) then
 				return "Error: oldstr matched multiple times in " .. rel .. "; add context or set replaceAll=true."
@@ -2400,7 +2396,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 		rawP = (a.path and trim(tostring(a.path))) or (a.file and trim(tostring(a.file))) or ""
 		p, rel = fPath(rawP, job, true)
 		if not p then return "Error: " .. rel end
-		list, label = nil -- GLOBAL (was local, now global)
+		list, label = nil
 		if p == "" then
 			ok, r = pcall(lsf, "")
 			if not ok or type(r) ~= "table" then ok, r = pcall(lsf, ".") end
@@ -2876,7 +2872,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 		return tConcat(out, "\n")
 	end
 
-	spec, nameList = nil -- GLOBAL (was local, now global)
+	spec, nameList = nil
 	do
 		defs = {
 			{ "io.writefile", "Create or overwrite a file in your workspace. mode=append adds to the end; mode=delete removes it.", { { "path", "string", "Relative path, e.g. fly.lua", true }, { "content", "string", "Full file text" }, { "mode", "string", "append or delete (optional)" } } },
@@ -3128,7 +3124,7 @@ runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, 
 		cMax = { low = 4096, medium = 8192, high = 12288, xhigh = 16384, max = 16384 }
 
 		toolBuild = function(prov, key, mdl, cUrl, msgs, steps, sys, useTools, final, effort, chatId, useCacheKey)
-			url, hdrs, body = nil -- GLOBAL (was local, now global)
+			url, hdrs, body = nil
 			if prov == "Gemini" then
 				url, hdrs = "https://generativelanguage.googleapis.com/v1beta/models/" .. mdl .. ":generateContent?key=" .. key, { ["Content-Type"] = "application/json" }
 				cts = hist(msgs, function(isA, t, imgs)
@@ -3651,7 +3647,7 @@ end)()
 	render()
 end)()
 
-whiteSeqs, revSeqs = tCreate(24), tCreate(24) -- GLOBAL (was local, split to stay under 200)
+whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 ;(function()
 	for i = 1, 24 do
 		c = 1 - (1 - (i / 24)) ^ 3
@@ -3784,7 +3780,6 @@ whiteSeqs, revSeqs = tCreate(24), tCreate(24) -- GLOBAL (was local, split to sta
 		stick = chatScroll.CanvasPosition.Y >= chatScroll.AbsoluteCanvasSize.Y - chatScroll.AbsoluteWindowSize.Y - 24
 	end)
 
-	--!snv:jit
 	function measureWidth(txt, isRich, maxW, fSz)
 		len = #txt
 		if len == 0 then return 0 end
@@ -3855,7 +3850,7 @@ whiteSeqs, revSeqs = tCreate(24), tCreate(24) -- GLOBAL (was local, split to sta
 		acts = iNew("Frame")
 		acts.Name, acts.BackgroundTransparency, acts.AnchorPoint, acts.Position, acts.Size, acts.Visible = rand(), 1, isPlr and v2(0, 1) or v2(1, 1), isPlr and u2(1, 6, 1, -2) or u2(0, -6, 1, -2), u2o(isPlr and 36 or 15, 15), false
 		lst(acts, fdH, 6, isPlr and Enum.HorizontalAlignment.Left or Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center)
-		rsIc = nil -- GLOBAL (was local, now global)
+		rsIc = nil
 		if isPlr then
 			rb = iNew("TextButton")
 			rb.Name, rb.AutoButtonColor, rb.LayoutOrder, rb.BackgroundTransparency, rb.Size, rb.Text, rb.Parent = rand(), false, 1, 1, u2o(15, 15), "", acts
@@ -3919,7 +3914,7 @@ whiteSeqs, revSeqs = tCreate(24), tCreate(24) -- GLOBAL (was local, split to sta
 		end)
 	end
 
-	mkFileCard = nil -- GLOBAL (was local, now global)
+	mkFileCard = nil
 	do
 		G = (getgenv and getgenv()) or _G
 		fx = {
@@ -4093,7 +4088,7 @@ whiteSeqs, revSeqs = tCreate(24), tCreate(24) -- GLOBAL (was local, split to sta
 		end
 	end
 
-	mkQCard = nil -- GLOBAL (was local, now global)
+	mkQCard = nil
 	do
 		lets = "ABCDEF"
 		vSeq = nSeq({ nKp(0, 1), nKp(0.5, 0), nKp(1, 1) })
@@ -4408,7 +4403,7 @@ whiteSeqs, revSeqs = tCreate(24), tCreate(24) -- GLOBAL (was local, split to sta
 		row = iNew("Frame")
 		row.Name, row.LayoutOrder, row.BackgroundTransparency, row.Size, row.AutomaticSize, row.Parent = rand(), 3, 1, u2(1, 0, 0, 0), autoY, anm
 
-		av, avIc = nil -- GLOBAL (was local, now global)
+		av, avIc = nil
 		if isPlr then
 			av = iNew("ImageLabel")
 			av.Name, av.BackgroundColor3, av.BackgroundTransparency, av.Position, av.Size, av.Image, av.ImageTransparency = rand(), avBg, 1, u2o(0, 0), avSz, avId, 1
@@ -6812,7 +6807,7 @@ Style: helpful, clear, no filler, match user tone.]]
 					useCacheKey = false
 					apiRetries = apiRetries + 1
 					if apiRetries > DG_MAX_RETRIES then fail(false, "Error — Request Failed", "Cache setting rejected repeatedly. Try another model.") return end
-					do end -- continue removed for Lua 5.1 (fall-through, conditions mutually exclusive)
+					do end
 				end
 
 				if code ~= 200 and effort and code >= 400 and code < 500 and code ~= 401 and code ~= 403 and code ~= 429 and type(rBody) == "string" then
@@ -6821,7 +6816,7 @@ Style: helpful, clear, no filler, match user tone.]]
 						effort = nil
 						apiRetries = apiRetries + 1
 						if apiRetries > DG_MAX_RETRIES then fail(false, "Error — Request Failed", "Thinking/effort setting rejected repeatedly. Try another model.") return end
-						do end -- continue removed for Lua 5.1
+						do end
 					end
 				end
 
@@ -6829,7 +6824,7 @@ Style: helpful, clear, no filler, match user tone.]]
 					useTools = false
 					apiRetries = apiRetries + 1
 					if apiRetries > DG_MAX_RETRIES then fail(false, "Error — Request Failed", "Tool setting rejected repeatedly. Try another model.") return end
-					do end -- continue removed for Lua 5.1 (fall-through, conditions mutually exclusive)
+					do end
 				end
 
 				if code == 200 then
@@ -6935,7 +6930,7 @@ Style: helpful, clear, no filler, match user tone.]]
 	tHome, tTop = u2(0.5, 0, 0.42, 0), u2(0.5, 0, 0, 18)
 	gOut, gIn = tFreeze({ TextTransparency = 1 }), tFreeze({ TextTransparency = 0 })
 	moveOut = tw(zenixLabel, twMid, { Position = tTop, TextSize = 15 })
-	moveIn = nil -- GLOBAL (was local, now global)
+	moveIn = nil
 
 	function renderList(chat, list, isInst)
 		gen = chatGen
@@ -7713,10 +7708,10 @@ Style: helpful, clear, no filler, match user tone.]]
 	st.focusConn = promptBox.FocusLost:Connect(function(ent) if ent then submit() end end)
 end)()
 
-dragStartConn, cleanupDrag = nil -- GLOBAL (was local, split to stay under 200)
+dragStartConn, cleanupDrag = nil
 do
 	mb1, mmv, tch = Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseMovement, Enum.UserInputType.Touch
-	actIn, mvConn, edConn = nil -- GLOBAL (was local, now global)
+	actIn, mvConn, edConn = nil
 	sx, sy, pxs, pxo, pys, pyo = 0, 0, 0, 0, 0, 0
 
 	function onMove(inp)
@@ -7745,7 +7740,7 @@ do
 	end)
 end
 
-renderConn, phAlive, phThread = nil -- GLOBAL (was local, split to stay under 200)
+renderConn, phAlive, phThread = nil
 do
 	startClk = clock()
 	curFrame, lastStep, alive = 1, -1, true
@@ -7754,7 +7749,6 @@ do
 	tLabels, tws, offs = st.thinkLabels, st.typewriters, st.offsets
 	totDur = st.totalDur
 
-	--!snv:jit_max
 	function onRender()
 		now = clock()
 		lCnt = #tLabels
@@ -7897,3 +7891,77 @@ end
 		return ar2 and "صار خطأ بسيط في الإجابة، بس السكربت شغال. اكتب سؤالك مرة ثانية بطريقة ثانية، أو قولي 'ما دولتي؟' / 'شغل ذا السكربت ...' وأنا أساعدك." or "A small error happened, but the script is still running. Ask again in another way."
 	end
 	GetDarkGPTResponse = GetZenixAIResponse
+end)
+if not _zenixMainOk then
+pcall(function()
+if warn then warn("[Zenix] main failed, showing fallback: " .. tostring(_zenixMainErr)) end
+local _g = game
+if not _g then return end
+local _plrs = nil
+pcall(function() _plrs = _g:GetService("Players") end)
+if not _plrs then return end
+local _lp = nil
+pcall(function() _lp = _plrs.LocalPlayer end)
+if not _lp then return end
+local _pg = nil
+pcall(function() _pg = _lp:FindFirstChildOfClass("PlayerGui") end)
+if not _pg then
+pcall(function() _pg = _lp:WaitForChild("PlayerGui", 5) end)
+end
+if not _pg then return end
+local _sg = nil
+pcall(function() _sg = Instance.new("ScreenGui") end)
+if not _sg then return end
+pcall(function() _sg.Name = "ZenixFallback" end)
+pcall(function() _sg.ResetOnSpawn = false end)
+pcall(function() _sg.Parent = _pg end)
+local _fr = nil
+pcall(function() _fr = Instance.new("Frame") end)
+if not _fr then return end
+pcall(function() _fr.Size = UDim2.new(0.9, 0, 0, 220) end)
+pcall(function() _fr.Position = UDim2.new(0.05, 0, 0.3, 0) end)
+pcall(function() _fr.BackgroundColor3 = Color3.new(0.1, 0.1, 0.1) end)
+pcall(function() _fr.Parent = _sg end)
+local _tb = nil
+pcall(function() _tb = Instance.new("TextBox") end)
+if _tb then
+pcall(function() _tb.Size = UDim2.new(0.9, 0, 0, 40) end)
+pcall(function() _tb.Position = UDim2.new(0.05, 0, 0.1, 0) end)
+pcall(function() _tb.PlaceholderText = "اكتب سؤالك هنا..." end)
+pcall(function() _tb.Text = "" end)
+pcall(function() _tb.Parent = _fr end)
+end
+local _btn = nil
+pcall(function() _btn = Instance.new("TextButton") end)
+local _lbl = nil
+pcall(function() _lbl = Instance.new("TextLabel") end)
+if _lbl then
+pcall(function() _lbl.Size = UDim2.new(0.9, 0, 0, 80) end)
+pcall(function() _lbl.Position = UDim2.new(0.05, 0, 0.55, 0) end)
+pcall(function() _lbl.Text = "Zenix شغال (وضع بديل) - اكتب سؤالك واضغط اسأل" end)
+pcall(function() _lbl.TextWrapped = true end)
+pcall(function() _lbl.Parent = _fr end)
+end
+if _btn and _tb and _lbl then
+pcall(function() _btn.Size = UDim2.new(0.9, 0, 0, 30) end)
+pcall(function() _btn.Position = UDim2.new(0.05, 0, 0.35, 0) end)
+pcall(function() _btn.Text = "اسأل" end)
+pcall(function() _btn.Parent = _fr end)
+pcall(function()
+_btn.Activated:Connect(function()
+pcall(function()
+local _q = _tb.Text or ""
+local _ans = "اكتب سؤال"
+pcall(function()
+if type(GetZenixAIResponse) == "function" then
+local _ok2, _res2 = pcall(GetZenixAIResponse, _q)
+if _ok2 and type(_res2) == "string" and _res2 ~= "" then _ans = _res2 end
+end
+end)
+pcall(function() _lbl.Text = _ans end)
+end)
+end)
+end)
+end
+end)
+end
