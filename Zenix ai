@@ -1,3 +1,4 @@
+-- Zenix AI V8 FULL - كامل + كل local صار global ما عدا متغيرات التشفير المؤقتة (عشان ما تبوظش v2/pad/K)
 -- Zenix AI V7 FULL - كامل + كل local صار global + إصلاح خطأ السطر 372 (number + boolean)
 -- Zenix AI V6 FULL - كامل + كل local صار global (مافيش local خالص، عشان حد 200)
 -- عدد local المتبقي: 0 (غير الكلمات جوه النصوص والامثلة)
@@ -406,7 +407,7 @@ end
 httpReq, setClip, doHttp, saveCfg, saveChats, loadChats, initCdn = nil -- GLOBAL (was local, split to stay under 200)
 do
 	band, bxor, bnot, rrot, rsh, lsh = bit32.band, bit32.bxor, bit32.bnot, bit32.rrotate, bit32.rshift, bit32.lshift
-	K = {
+	Ks = {
 		0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
 		0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
 		0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
@@ -416,27 +417,28 @@ do
 		0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
 		0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
 	}
-	W = tCreate(64, 0)
+	Ws = tCreate(64, 0)
 	--!snv:jit_max
 	function shaWords(msg)
-		l = #msg
-		bl = l * 8
-		p = msg .. "\128" .. rep("\0", (55 - (l % 64)) % 64) .. char(0,0,0,0, band(rsh(bl,24),255), band(rsh(bl,16),255), band(rsh(bl,8),255), band(bl,255))
-		h0,h1,h2,h3,h4,h5,h6,h7 = 0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+		local l = #msg
+		local bl = l * 8
+		local p = msg .. "\128" .. rep("\0", (55 - (l % 64)) % 64) .. char(0,0,0,0, band(rsh(bl,24),255), band(rsh(bl,16),255), band(rsh(bl,8),255), band(bl,255))
+		local h0,h1,h2,h3,h4,h5,h6,h7 = 0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+		local Ws = {}
 		for i = 1, #p, 64 do
 			for j = 1, 16 do
-				o = i + (j - 1) * 4
-				b1,b2,b3,b4 = byte(p, o, o + 3)
-				W[j] = lsh(b1,24) + lsh(b2,16) + lsh(b3,8) + b4
+				local o = i + (j - 1) * 4
+				local b1,b2,b3,b4 = byte(p, o, o + 3)
+				Ws[j] = lsh(b1,24) + lsh(b2,16) + lsh(b3,8) + b4
 			end
 			for j = 17, 64 do
-				v15, v2 = W[j - 15], W[j - 2]
-				W[j] = band(W[j - 16] + bxor(rrot(v15,7), rrot(v15,18), rsh(v15,3)) + W[j - 7] + bxor(rrot(v2,17), rrot(v2,19), rsh(v2,10)), 0xFFFFFFFF)
+				local v15, v2s = Ws[j - 15], Ws[j - 2]
+				Ws[j] = band(Ws[j - 16] + bxor(rrot(v15,7), rrot(v15,18), rsh(v15,3)) + Ws[j - 7] + bxor(rrot(v2s,17), rrot(v2s,19), rsh(v2s,10)), 0xFFFFFFFF)
 			end
-			a,b,c,d,e,f,g,h = h0,h1,h2,h3,h4,h5,h6,h7
+			local a,b,c,d,e,f,g,h = h0,h1,h2,h3,h4,h5,h6,h7
 			for j = 1, 64 do
-				t1 = band(h + bxor(rrot(e,6), rrot(e,11), rrot(e,25)) + bxor(band(e,f), band(bnot(e),g)) + K[j] + W[j], 0xFFFFFFFF)
-				t2 = band(bxor(rrot(a,2), rrot(a,13), rrot(a,22)) + bxor(band(a,b), band(a,c), band(b,c)), 0xFFFFFFFF)
+				local t1 = band(h + bxor(rrot(e,6), rrot(e,11), rrot(e,25)) + bxor(band(e,f), band(bnot(e),g)) + Ks[j] + Ws[j], 0xFFFFFFFF)
+				local t2 = band(bxor(rrot(a,2), rrot(a,13), rrot(a,22)) + bxor(band(a,b), band(a,c), band(b,c)), 0xFFFFFFFF)
 				h,g,f,e,d,c,b,a = g,f,e,band(d + t1, 0xFFFFFFFF),c,b,a,band(t1 + t2, 0xFFFFFFFF)
 			end
 			h0,h1,h2,h3,h4,h5,h6,h7 = band(h0+a,0xFFFFFFFF),band(h1+b,0xFFFFFFFF),band(h2+c,0xFFFFFFFF),band(h3+d,0xFFFFFFFF),band(h4+e,0xFFFFFFFF),band(h5+f,0xFFFFFFFF),band(h6+g,0xFFFFFFFF),band(h7+h,0xFFFFFFFF)
@@ -444,7 +446,7 @@ do
 		return h0,h1,h2,h3,h4,h5,h6,h7
 	end
 	function shaHex(m)
-		a,b,c,d,e,f,g,h = shaWords(m)
+		local a,b,c,d,e,f,g,h = shaWords(m)
 		return fmt("%08x%08x%08x%08x%08x%08x%08x%08x", a,b,c,d,e,f,g,h)
 	end
 	spack = string.pack
@@ -455,32 +457,32 @@ do
 	end
 	--!snv:jit_max
 	function xorStr(s, k)
-		l = #s
+		local l = #s
 		if l == 0 then return "" end
-		nb = (l + 31) / 32
-		pad = nb * 32 - l
-		src = pad > 0 and (s .. rep("\0", pad)) or s
-		out = tCreate(nb)
+		local nb = (l + 31) / 32
+		local pad2 = nb * 32 - l
+		local src = pad2 > 0 and (s .. rep("\0", pad2)) or s
+		local out = tCreate(nb)
 		for blk = 1, nb do
-			w1, w2, w3, w4, w5, w6, w7, w8 = shaWords(k .. ":" .. blk)
-			a1, a2, a3, a4, a5, a6, a7, a8 = unpack(">I4I4I4I4I4I4I4I4", src, blk * 32 - 31)
+			local w1, w2, w3, w4, w5, w6, w7, w8 = shaWords(k .. ":" .. blk)
+			local a1, a2, a3, a4, a5, a6, a7, a8 = unpack(">I4I4I4I4I4I4I4I4", src, blk * 32 - 31)
 			out[blk] = spack(">I4I4I4I4I4I4I4I4", bxor(a1, w1), bxor(a2, w2), bxor(a3, w3), bxor(a4, w4), bxor(a5, w5), bxor(a6, w6), bxor(a7, w7), bxor(a8, w8))
 		end
-		r = tConcat(out)
-		return pad > 0 and sub(r, 1, l) or r
+		local r = tConcat(out)
+		return pad2 > 0 and sub(r, 1, l) or r
 	end
 	lrot = bit32.lrotate
 	F16 = "<I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4"
 	--!snv:jit_max
 	function chacha(s, key, nonce)
-		l = #s
+		local l = #s
 		if l == 0 then return "" end
-		k0, k1, k2, k3, k4, k5, k6, k7 = unpack("<I4I4I4I4I4I4I4I4", key)
-		n0, n1, n2 = unpack("<I4I4I4", nonce)
-		nb = (l + 63) / 64
-		pad = nb * 64 - l
-		src = pad > 0 and (s .. rep("\0", pad)) or s
-		out = tCreate(nb)
+		local k0, k1, k2, k3, k4, k5, k6, k7 = unpack("<I4I4I4I4I4I4I4I4", key)
+		local n0, n1, n2 = unpack("<I4I4I4", nonce)
+		local nb = (l + 63) / 64
+		local pad2 = nb * 64 - l
+		local src = pad2 > 0 and (s .. rep("\0", pad2)) or s
+		local out = tCreate(nb)
 		for blk = 1, nb do
 			x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15 = 0x61707865, 0x3320646e, 0x79622d32, 0x6b206574, k0, k1, k2, k3, k4, k5, k6, k7, blk, n0, n1, n2
 			for _ = 1, 10 do
@@ -509,7 +511,7 @@ do
 				bxor(d12, x12 + blk), bxor(d13, x13 + n0), bxor(d14, x14 + n1), bxor(d15, x15 + n2))
 		end
 		r = tConcat(out)
-		return pad > 0 and sub(r, 1, l) or r
+		return pad2 > 0 and sub(r, 1, l) or r
 	end
 	--!snv:protect normal
 	function enc(pl, k)
