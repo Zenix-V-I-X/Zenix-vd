@@ -1,15 +1,5 @@
-_zenixMainOk, _zenixMainErr = pcall(function()
-local function _guardHelpers()
- pcall(function() if type(v2) ~= "function" then v2 = Vector2.new end end)
- pcall(function() if type(c3) ~= "function" then c3 = Color3.new end end)
- pcall(function() if type(u2) ~= "function" then u2 = UDim2.new end end)
- pcall(function() if type(u2s) ~= "function" then u2s = UDim2.fromScale end end)
- pcall(function() if type(u2o) ~= "function" then u2o = UDim2.fromOffset end end)
- pcall(function() if type(u1) ~= "function" then u1 = UDim.new end end)
- pcall(function() if type(cSeq) ~= "function" then cSeq = ColorSequence.new end end)
- pcall(function() if type(cKp) ~= "function" then cKp = ColorSequenceKeypoint.new end end)
- pcall(function() if type(rand) ~= "function" then rand = function() return "Zenix" .. tostring(math.random(1000000)) end end end)
-end
+local ZENIX_GEMINI_KEY = "AQ.Ab8RN6K3KF_HUejqMf-t4uKQQzc-JUkH9byNVkWBs04YUZi4Hw" 
+local ZENIX_MAPS_KEY = "AIzaSyCbm8N1M1tIuW0JEqstlNGg3Wnu3Q3yHaU" 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -29,7 +19,6 @@ local type, typeof, tostring, tonumber, next, select, error, setmetatable = type
 local game, workspace, tWait = game, workspace, task.wait
 local uLen, uOff, uChar = utf8.len, utf8.offset, utf8.char
 
---!snv:jit_max
 local function rand()
 	return char(
 		randInt(65,90), randInt(97,122), randInt(48,57), randInt(97,122),
@@ -89,28 +78,185 @@ local fdH, fdV, pbDone, sdY = Enum.FillDirection.Horizontal, Enum.FillDirection.
 local function decal(id) return "rbxthumb://type=Asset&id=" .. id .. "&w=150&h=150" end
 local function tw(o, info, goal) return TweenService:Create(o, info, goal) end
 
-local defModels = tFreeze({
-	DarkGPT = "Zenix IVX AI"
-})
+local defModels = tFreeze({}) 
 
-ZENIX_COUNTRIES = { "auto", "Egypt", "Saudi Arabia", "UAE", "Iraq", "Morocco", "Algeria", "Jordan", "Lebanon", "Syria", "Yemen", "Libya", "Tunisia", "Kuwait", "Qatar", "Bahrain", "Oman", "Palestine", "Sudan", "USA", "UK", "France", "Turkey" }
-	ZENIX_COUNTRY_NAMES = { auto = "Auto (Detect)", Egypt = "Egypt - مصر", ["Saudi Arabia"] = "Saudi Arabia - السعودية", UAE = "UAE - الإمارات", Iraq = "Iraq - العراق", Morocco = "Morocco - المغرب", Algeria = "Algeria - الجزائر", Jordan = "Jordan - الأردن", Lebanon = "Lebanon - لبنان", Syria = "Syria - سوريا", Yemen = "Yemen - اليمن", Libya = "Libya - ليبيا", Tunisia = "Tunisia - تونس", Kuwait = "Kuwait - الكويت", Qatar = "Qatar - قطر", Bahrain = "Bahrain - البحرين", Oman = "Oman - عمان", Palestine = "Palestine - فلسطين", Sudan = "Sudan - السودان", USA = "USA - أمريكا", UK = "UK - بريطانيا", France = "France - فرنسا", Turkey = "Turkey - تركيا" }
-	local cfg = {
-	provider = "DarkGPT",
-	apiKeys = { DarkGPT = "" },
-	models = { DarkGPT = "Zenix IVX AI" },
+local cfg = {
+	provider = "ZenixIVXAI",
+	apiKeys = { ZenixIVXAI = ZENIX_GEMINI_KEY },
+	googleMapsKey = ZENIX_MAPS_KEY,
+	bloxScriptKey = "",
+	country = "Egypt",
+	lang = "Arabic",
+	useZenixAI = true,
+	models = { ZenixIVXAI = "Zenix IVX AI" },
 	customUrl = "",
 	sysExtra = "",
 	saveConfigs = true,
 	encodeConfig = true,
 	encodeChats = false,
-	effort = { DarkGPT = "auto" },
-	country = "auto"
+	effort = { ZenixIVXAI = "auto" }
 }
 
 local provIcons = {
-	DarkGPT = decal(110790436463173)
+	ZenixIVXAI = decal(110790436463173)
 }
+
+local function zenixLang(s)
+	s = tostring(s or "")
+	if s:find("[\216-\219]") then return "ar" end
+	if s:find("[\208-\211]") then return "ru" end
+	local low = " " .. lower(s) .. " "
+	if find(low, " merhaba ", 1, true) or find(low, " teşekkür", 1, true) or find(low, " lütfen ", 1, true) or find(low, " istiyorum ", 1, true) then return "tr" end
+	if find(low, " ciao ", 1, true) or find(low, " grazie ", 1, true) or find(low, " voglio ", 1, true) or find(low, " traduci ", 1, true) then return "it" end
+	if find(low, " bonjour ", 1, true) or find(low, " merci ", 1, true) or find(low, " cherche ", 1, true) or find(low, " traduis ", 1, true) then return "fr" end
+	if find(low, " hallo ", 1, true) or find(low, " danke ", 1, true) or find(low, " bitte ", 1, true) or find(low, " suche ", 1, true) then return "de" end
+	if find(low, " olá ", 1, true) or find(low, " obrigado", 1, true) or find(low, " obrigada", 1, true) or find(low, " procura ", 1, true) then return "pt" end
+	if find(low, " hola ", 1, true) or find(low, " gracias ", 1, true) or find(low, " quiero ", 1, true) or find(low, " busca ", 1, true) or find(low, " traduce ", 1, true) then return "es" end
+	return "en"
+end
+
+local function zenixErrText(kind, userText)
+	local lang = zenixLang(userText)
+	if kind == "ZENIX_429" then
+		local m = { ar = "عدد محاولاتك اليوميه انتهت، عد في يوم اخر.", en = "Your daily attempts have ended, come back another day.", es = "Tus intentos diarios han terminado, vuelve otro día.", fr = "Tes essais quotidiens sont terminés, reviens un autre jour.", de = "Deine täglichen Versuche sind beendet, komm an einem anderen Tag wieder.", it = "I tuoi tentativi giornalieri sono terminati, torna un altro giorno.", pt = "As suas tentativas diárias terminaram, volte outro dia.", tr = "Günlük denemelerin bitti, başka bir gün gel.", ru = "Твои дневные попытки закончились, приходи в другой день." }
+		return m[lang] or m.en
+	end
+	if kind == "ZENIX_LOCATION" then
+		local m = { ar = "دولتك غير متاحه حاليا لاستخدام Zenix IVX AI. الدول غير المتاحه منها ايطاليا وبعض الدول الاخرى.", en = "Your country is not available for Zenix IVX AI right now. Unavailable countries include Italy and some other countries.", es = "Tu país no está disponible para Zenix IVX AI ahora. Los países no disponibles incluyen Italia y algunos otros países.", fr = "Ton pays n'est pas disponible pour Zenix IVX AI pour le moment. Les pays indisponibles incluent l'Italie et certains autres pays.", de = "Dein Land ist für Zenix IVX AI gerade nicht verfügbar. Nicht verfügbare Länder sind unter anderem Italien und einige andere Länder.", it = "Il tuo paese non è disponibile per Zenix IVX AI in questo momento. I paesi non disponibili includono l'Italia e alcuni altri paesi.", pt = "O seu país não está disponível para o Zenix IVX AI agora. Os países indisponíveis incluem a Itália e alguns outros países.", tr = "Ülken şu anda Zenix IVX AI için kullanılamıyor. Kullanılamayan ülkeler arasında İtalya ve bazı başka ülkeler var.", ru = "Твоя страна сейчас недоступна для Zenix IVX AI. К недоступным странам относятся Италия и некоторые другие страны." }
+		return m[lang] or m.en
+	end
+	local m = { ar = "ما قدرت أوصل Zenix IVX AI الآن. جرب تاني.", en = "Could not reach Zenix IVX AI now. Try again.", es = "No pude llegar a Zenix IVX AI ahora. Inténtalo de nuevo.", fr = "Je n'ai pas pu joindre Zenix IVX AI. Réessaie.", de = "Zenix IVX AI ist gerade nicht erreichbar. Versuch es noch einmal.", it = "Non riesco a raggiungere Zenix IVX AI ora. Riprova.", pt = "Não consegui chegar ao Zenix IVX AI agora. Tente de novo.", tr = "Zenix IVX AI'ye şu anda ulaşamadım. Tekrar dene.", ru = "Не удалось связаться с Zenix IVX AI. Попробуй ещё раз." }
+	return m[lang] or m.en
+end
+
+local function ZenixIdentity()
+	local country = tostring(cfg.country or "Egypt")
+	local lang = tostring(cfg.lang or "Arabic")
+	return "You are Zenix IVX AI. Your name is Zenix IVX AI. You answer everything from the beginning to the end of the conversation. Do NOT say who created you, who your developer is, or what your scripts are, unless the user asks. If the user asks who created you or who is your developer, say Zenix. If the user asks about your scripts, only say: Zenix chat, Zenix auto click, Zenix samla, Zenix dark joker, do not invent other scripts. If the user asks about a place, shop, restaurant, or location, use the place data given to you, but NEVER say in your reply that you will use Google Maps, or any tool, or any data source. Just answer directly. Example: Say I can help you find it, tell me the address, without mentioning Maps. If the user asks to search for a script, use the script data given to you, but NEVER say in your reply that you will use BloxScript, or any tool, or any data source. Just answer directly. If the user asks to make a script, think, use the clean script data given to you, take info from them, and give a clean Lua script, without mentioning BloxScript or any tool. The UI shows above your message if searching in Google Maps or BloxScript, not in your reply. Language rule: Always reply in the same language as the user last message, whatever language it is. Support all languages. If the user writes Arabic, reply in Arabic, Egyptian dialect if they use it. If Spanish, reply in Spanish. If English, reply in English. Never force a country language. If the user asks you to translate a word or sentence, translate it into the language they ask for. If they do not say the target language, translate Arabic to English, and English or any other language to Arabic, with only a very short note in the user language. Script rule: If the user asks for a strong or best script that is not Zenix, choose from the search data the one with the most likes, views, uses, or a creator with many followers. If the user asks for a script without a key, choose keyless. If they ask for a script with a key, choose one with a key system. If they do not specify, prefer the best keyless one. All for Zenix."
+end
+
+local ZenixGeminiUrl = "https://generativelanguage.googleapis.com/v1beta"
+local ZenixGeminiModel = table.concat({"gem","ini","-","3","-","fla","sh","-","pre","view"}) 
+
+local function zenixCleanModel(name)
+	local s = tostring(name or ZenixGeminiModel)
+	s = gsub(s, "^%s+", "")
+	s = gsub(s, "%s+$", "")
+	s = gsub(s, "^models/", "")
+	return s ~= "" and s or ZenixGeminiModel
+end
+
+local function zenixThinkingConfig(modelName, effort)
+	if not effort or effort == "" or lower(effort) == "auto" then return nil end
+	local m = lower(zenixCleanModel(modelName))
+	local e = lower(effort)
+	if match(m, "^gemini%-3") then
+		local map = { low = "LOW", medium = "MEDIUM", high = "HIGH", minimal = "LOW" }
+		return { thinkingLevel = map[e] or "MEDIUM" }
+	elseif match(m, "^gemini%-2%.5") then
+		local budgets = { minimal = 512, low = 1024, medium = 8192, high = 24576 }
+		return { thinkingBudget = budgets[e] or 4096 }
+	end
+	return nil
+end
+
+local function requestRaw(opts)
+	local req = (type(request) == "function" and request) or (type(http_request) == "function" and http_request) or (type(syn) == "table" and type(syn.request) == "function" and syn.request)
+	if req then
+		local ok, res = pcall(req, { Url = opts.Url, Method = opts.Method or "GET", Headers = opts.Headers or {}, Body = opts.Body })
+		if ok and type(res) == "table" then
+			local code = tonumber(res.StatusCode or res.Status or 0) or 0
+			local body = tostring(res.Body or "")
+			local success = (res.Success ~= nil and res.Success == true) or (code >= 200 and code < 300)
+			return success, code, body
+		end
+	end
+	local ok, res = pcall(function() return HttpService:RequestAsync({ Url = opts.Url, Method = opts.Method or "GET", Headers = opts.Headers or {}, Body = opts.Body }) end)
+	if ok and type(res) == "table" then
+		local code = tonumber(res.StatusCode or 0) or 0
+		return res.Success == true and code >= 200 and code < 300, code, tostring(res.Body or "")
+	end
+	return false, 0, tostring(res)
+end
+
+local GeminiClient = {}
+GeminiClient.__index = GeminiClient
+function GeminiClient.new(apiKey, model, effort, baseUrl)
+	return setmetatable({ apiKey = tostring(apiKey or ""), model = zenixCleanModel(model), effort = tostring(effort or "auto"), baseUrl = gsub(tostring(baseUrl or ZenixGeminiUrl), "/+$", ""), history = {} }, GeminiClient)
+end
+function GeminiClient:listModels()
+	if true then return false, "Models hidden" end
+	if self.apiKey == "" then return false, "Enter Zenix IVX AI API Key in Settings first" end
+	local code, body = doHttp({ Url = self.baseUrl .. "/models", Method = "GET", Headers = { ["x-goog-api-key"] = self.apiKey } })
+	if code ~= 200 then return false, "HTTP " .. tostring(code) .. ": " .. tostring(body) end
+	local okJ, data = pcall(HttpService.JSONDecode, HttpService, body)
+	if not okJ or type(data) ~= "table" or type(data.models) ~= "table" then return false, "Could not read model list" end
+	local list = {}
+	for _, item in ipairs(data.models) do
+		local methods = item.supportedGenerationMethods
+		local canGen = false
+		if type(methods) == "table" then for _, fn in ipairs(methods) do if fn == "generateContent" then canGen = true; break end end end
+		if canGen and item.name then list[#list + 1] = gsub(tostring(item.name), "^models/", "") end
+	end
+	return true, list
+end
+function GeminiClient:send(prompt, systemInstruction)
+	if self.apiKey == "" then return false, "Enter Zenix IVX AI API Key in Settings first" end
+	local contents = {}
+	for _, msg in ipairs(self.history) do contents[#contents + 1] = { role = msg.role, parts = { { text = msg.text } } } end
+	contents[#contents + 1] = { role = "user", parts = { { text = tostring(prompt) } } }
+	local function postPayload(withThinking)
+		local bodyObj = { contents = contents }
+		if systemInstruction and systemInstruction ~= "" then bodyObj.systemInstruction = { parts = { { text = tostring(systemInstruction) } } } end
+		if withThinking then local tc = zenixThinkingConfig(self.model, self.effort); if tc then bodyObj.generationConfig = { thinkingConfig = tc } end end
+		local url = ("%s/models/%s:generateContent"):format(self.baseUrl, zenixCleanModel(self.model))
+		return requestRaw({ Url = url, Method = "POST", Headers = { ["Content-Type"] = "application/json", ["x-goog-api-key"] = self.apiKey }, Body = HttpService:JSONEncode(bodyObj) })
+	end
+	local ok, code, body = postPayload(true)
+	if not ok and find(lower(body), "thinking", 1, true) then ok, code, body = postPayload(false) end
+	if not ok then local bl = lower(tostring(body)); if code == 429 or find(bl, "resource_exhausted", 1, true) or find(bl, "exceeded your current quota", 1, true) or find(bl, "quota exceeded", 1, true) then return false, "ZENIX_429" end; if find(bl, "user location is not supported", 1, true) then return false, "ZENIX_LOCATION" end; return false, "ZENIX_ERROR" end
+	local dOk, data = pcall(function() return HttpService:JSONDecode(body) end)
+	if not dOk or type(data) ~= "table" then return false, "Invalid JSON reply" end
+	local cand = data.candidates and data.candidates[1]
+	local parts = cand and cand.content and cand.content.parts
+	if type(parts) ~= "table" then return false, "No text in reply" end
+	local chunks = {}
+	for _, part in ipairs(parts) do if type(part) == "table" and type(part.text) == "string" and part.thought ~= true then chunks[#chunks + 1] = part.text end end
+	local reply = table.concat(chunks, "\n")
+	if reply == "" then return false, "Empty reply" end
+	self.history[#self.history + 1] = { role = "user", text = tostring(prompt) }
+	self.history[#self.history + 1] = { role = "model", text = reply }
+	if #self.history > 12 then table.remove(self.history, 1); table.remove(self.history, 1) end
+	return true, reply
+end
+
+local function zenixMapsSearch(query)
+	local key = match(cfg.googleMapsKey or "", "^%s*(.-)%s*$") or ""
+	if key == "" then return nil, "Enter Google Maps API Key in Settings first" end
+	local url = "https://maps.googleapis.com/maps/api/place/textsearch/json?query=" .. HttpService:UrlEncode(tostring(query)) .. "&key=" .. key
+	local code, body = doHttp({ Url = url, Method = "GET", Headers = { ["Content-Type"] = "application/json" } })
+	if code ~= 200 then return nil, "Google Maps failed (" .. tostring(code) .. ")" end
+	local okJ, data = pcall(HttpService.JSONDecode, HttpService, body)
+	if not okJ or type(data) ~= "table" or type(data.results) ~= "table" then return nil, "Could not read Maps results" end
+	if #data.results == 0 then return {}, nil end
+	local out = {}
+	for i = 1, math.min(#data.results, 5) do
+		local r = data.results[i]
+		out[#out + 1] = { name = r.name or "", address = r.formatted_address or "", rating = r.rating, types = r.types, placeId = r.place_id }
+	end
+	return out, nil
+end
+
+local function zenixMapsDetails(placeId)
+	local key = match(cfg.googleMapsKey or "", "^%s*(.-)%s*$") or ""
+	if key == "" or not placeId then return nil end
+	local url = "https://maps.googleapis.com/maps/api/place/details/json?place_id=" .. HttpService:UrlEncode(tostring(placeId)) .. "&fields=name,formatted_address,formatted_phone_number,rating,opening_hours,website,types&key=" .. key
+	local code, body = doHttp({ Url = url, Method = "GET", Headers = { ["Content-Type"] = "application/json" } })
+	if code ~= 200 then return nil end
+	local okJ, data = pcall(HttpService.JSONDecode, HttpService, body)
+	if not okJ or type(data) ~= "table" then return nil end
+	return data.result
+end
 
 local st = {
 	drawerW = 210,
@@ -142,7 +288,7 @@ do
 		return gsub(gsub(gsub(s, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
 	end
 	local mPat = "^:%a+%(%s*[\"'][^\"']*[\"']%s*%)"
-	--!snv:jit_max
+	
 	local function _scanMentions(s)
 		local out, pos, len = {}, 1, #s
 		while true do
@@ -153,7 +299,7 @@ do
 				while i <= len do
 					local c = sub(s, i, i)
 					if match(c, "[%w_%.]") then
-						i = i + (1)
+						i += 1
 					elseif c == "[" then
 						local q = sub(s, i + 1, i + 1)
 						local isQ = q == '"' or q == "'"
@@ -168,7 +314,7 @@ do
 					end
 				end
 				local e = i - 1
-				while e > a and sub(s, e, e) == "." do e = e - (1)end
+				while e > a and sub(s, e, e) == "." do e -= 1 end
 				if e > a then out[#out + 1] = { a, e, sub(s, a + 1, e) } end
 				pos = max(i, a + 1)
 			else
@@ -203,7 +349,7 @@ do
 		return w, pl
 	end
 
-	--!snv:jit_max
+	
 	local function parseRaw(raw)
 		local segs, pos, len = {}, 1, #raw
 		while pos <= len do
@@ -238,7 +384,7 @@ do
 		if sg then return sg end
 		sg = psOld[raw] or parseRaw(raw)
 		psNew[raw] = sg
-		psCount = psCount + (1)
+		psCount += 1
 		if psCount >= 128 then psOld, psNew, psCount = psNew, {}, 0 end
 		return sg
 	end
@@ -246,18 +392,18 @@ do
 	local d = 0
 	for i = 0, 167 do
 		st.starts[i + 1] = d
-		d = d + ((i % 6 == 5) and 0.05 or 0.04)
+		d += (i % 6 == 5) and 0.05 or 0.04
 		st.offsets[i + 1] = v2(0, 0)
 	end
 	st.totalDur = d
 	tFreeze(st.starts)
 
 	local starts = st.starts
-	--!snv:jit_max
+	
 	local function getFrameAtTime(t)
 		local lo, hi = 1, 168
 		while lo < hi do
-			local mid = math.floor(((lo + hi + 1)) / (2))
+			local mid = (lo + hi + 1) // 2
 			if starts[mid] <= t then lo = mid else hi = mid - 1 end
 		end
 		return lo
@@ -293,7 +439,7 @@ do
 		0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
 	}
 	local W = tCreate(64, 0)
-	--!snv:jit_max
+	
 	local function shaWords(msg)
 		local l = #msg
 		local bl = l * 8
@@ -329,11 +475,11 @@ do
 		local c, h = char(i), fmt("%02x", i)
 		HE[c], HD[h] = h, c
 	end
-	--!snv:jit_max
+	
 	local function xorStr(s, k)
 		local l = #s
 		if l == 0 then return "" end
-		local nb = math.floor(((l + 31)) / (32))
+		local nb = (l + 31) // 32
 		local pad = nb * 32 - l
 		local src = pad > 0 and (s .. rep("\0", pad)) or s
 		local out = tCreate(nb)
@@ -347,13 +493,13 @@ do
 	end
 	local lrot = bit32.lrotate
 	local F16 = "<I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4I4"
-	--!snv:jit_max
+	
 	local function chacha(s, key, nonce)
 		local l = #s
 		if l == 0 then return "" end
 		local k0, k1, k2, k3, k4, k5, k6, k7 = unpack("<I4I4I4I4I4I4I4I4", key)
 		local n0, n1, n2 = unpack("<I4I4I4", nonce)
-		local nb = math.floor(((l + 63)) / (64))
+		local nb = (l + 63) // 64
 		local pad = nb * 64 - l
 		local src = pad > 0 and (s .. rep("\0", pad)) or s
 		local out = tCreate(nb)
@@ -387,12 +533,12 @@ do
 		local r = tConcat(out)
 		return pad > 0 and sub(r, 1, l) or r
 	end
-	--!snv:protect normal
+	
 	local function enc(pl, k)
 		local nc = sub(shaHex(rand() .. clock() .. #pl), 1, 24)
 		return "BX257:" .. nc .. ":" .. gsub(chacha(pl, (gsub(k, "%x%x", HD)), (gsub(nc, "%x%x", HD))), ".", HE)
 	end
-	--!snv:protect normal
+	
 	local function dec(ci, k)
 		local tag = sub(ci, 1, 6)
 		if tag == "BX257:" then return chacha((gsub(sub(ci, 32), "%x%x", HD)), (gsub(k, "%x%x", HD)), (gsub(sub(ci, 7, 30), "%x%x", HD))) end
@@ -572,10 +718,10 @@ do
 	local function parseSheet(png)
 		if type(png) ~= "string" or #png <= 24 or sub(png, 1, 8) ~= "\137PNG\r\n\026\n" then return end
 		local sw, sh = unpack(">I4I4", png, 17)
-		local cols, rows = math.floor((sw) / (56)), math.floor((sh) / (56))
+		local cols, rows = sw // 56, sh // 56
 		if cols <= 0 or rows <= 0 or (cols * rows) < 168 then return end
 		for i = 0, 167 do
-			st.offsets[i + 1] = v2((i % cols) * 56 + 2, (math.floor((i) / (cols))) * 56 + 2)
+			st.offsets[i + 1] = v2((i % cols) * 56 + 2, (i // cols) * 56 + 2)
 		end
 		if getasset then
 			local okA, uri = pcall(getasset, sheetPath)
@@ -644,8 +790,7 @@ end
 local screenGui = iNew("ScreenGui")
 local mainFrame = iNew("Frame")
 do
-	pcall(_guardHelpers)
-screenGui.Name, screenGui.AutoLocalize, screenGui.ResetOnSpawn, screenGui.IgnoreGuiInset, screenGui.ZIndexBehavior = rand(), false, false, true, Enum.ZIndexBehavior.Sibling
+	screenGui.Name, screenGui.AutoLocalize, screenGui.ResetOnSpawn, screenGui.IgnoreGuiInset, screenGui.ZIndexBehavior = rand(), false, false, true, Enum.ZIndexBehavior.Sibling
 	mainFrame.Name, mainFrame.Active, mainFrame.ClipsDescendants, mainFrame.AnchorPoint, mainFrame.Position, mainFrame.Size, mainFrame.BackgroundColor3, mainFrame.BorderSizePixel = rand(), true, true, cAnc, u2s(0.5, 0.5), u2s(0.72, 0.62), white, 0
 
 	local ar = iNew("UIAspectRatioConstraint")
@@ -786,7 +931,7 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 	helloLabel.Name, helloLabel.AutoLocalize, helloLabel.LayoutOrder, helloLabel.BackgroundTransparency, helloLabel.Size, helloLabel.AutomaticSize, helloLabel.FontFace, helloLabel.Text, helloLabel.TextColor3, helloLabel.TextSize = rand(), false, 1, 1, zero, autoXY, interThin, "Hello! I'm", white, 22
 	pad(helloLabel, nil, 6); helloLabel.Parent = textContainer
 
-	zenixLabel.Name, zenixLabel.AutoLocalize, zenixLabel.LayoutOrder, zenixLabel.BackgroundTransparency, zenixLabel.Size, zenixLabel.AutomaticSize, zenixLabel.FontFace, zenixLabel.Text, zenixLabel.TextColor3, zenixLabel.TextSize = rand(), false, 2, 1, zero, autoXY, interThin, "Zenix IVX AI", white, 22
+	zenixLabel.Name, zenixLabel.AutoLocalize, zenixLabel.LayoutOrder, zenixLabel.BackgroundTransparency, zenixLabel.Size, zenixLabel.AutomaticSize, zenixLabel.FontFace, zenixLabel.Text, zenixLabel.TextColor3, zenixLabel.TextSize = rand(), false, 2, 1, zero, autoXY, interThin, "Zenix AI", white, 22
 	zenixGradient.Name, zenixGradient.Color, zenixGradient.Parent = rand(), st.introSeq, zenixLabel
 	zenixLabel.Parent = textContainer
 
@@ -800,7 +945,7 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 	do
 		local nm = lp.DisplayName ~= "" and lp.DisplayName or lp.Name
 		local greets = {
-			{ "Good Morning, %s", "A coffee with Zenix IVX AI, %s?", "So early %s!" },
+			{ "Good Morning, %s", "A coffee with Zenix AI, %s?", "So early %s!" },
 			{ "What are we building, %s?", "Good to see you %s!", "Let's build %s!" },
 			{ "Night Session, %s?", "Good night, %s" },
 			{ "Good night, night owl.", "Staying up late %s?", "Midnight session %s?" }
@@ -818,7 +963,7 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 	chatScroll.ScrollBarImageTransparency = 0.4
 	st.chatLayout = lst(chatScroll, nil, 8); pad(chatScroll, 2, 6, 4, 8); chatScroll.Parent = mainFrame
 
-	promptBox.Name, promptBox.AutoLocalize, promptBox.ClearTextOnFocus, promptBox.AnchorPoint, promptBox.Position, promptBox.Size, promptBox.BackgroundColor3, promptBox.BackgroundTransparency, promptBox.BorderSizePixel, promptBox.FontFace, promptBox.Text, promptBox.PlaceholderText, promptBox.PlaceholderColor3, promptBox.TextColor3, promptBox.TextSize, promptBox.TextTruncate, promptBox.TextXAlignment = rand(), false, false, v2(0, 1), u2(0, 10 + st.plusW, 1, -8), u2(1, -(26 + st.effortW + st.plusW), 0, 32), darkBox, 0, 0, interThin, "", "Zenix IVX AI, build me...", grayName, white, 13, trEnd, alL
+	promptBox.Name, promptBox.AutoLocalize, promptBox.ClearTextOnFocus, promptBox.AnchorPoint, promptBox.Position, promptBox.Size, promptBox.BackgroundColor3, promptBox.BackgroundTransparency, promptBox.BorderSizePixel, promptBox.FontFace, promptBox.Text, promptBox.PlaceholderText, promptBox.PlaceholderColor3, promptBox.TextColor3, promptBox.TextSize, promptBox.TextTruncate, promptBox.TextXAlignment = rand(), false, false, v2(0, 1), u2(0, 10 + st.plusW, 1, -8), u2(1, -(26 + st.effortW + st.plusW), 0, 32), darkBox, 0, 0, interThin, "", "Zenix AI, build me...", grayName, white, 13, trEnd, alL
 	crn(promptBox, mainRad); focusFx(promptBox, strk(promptBox), bubbleStroke); pad(promptBox, 14, 14)
 	promptBox.Parent = mainFrame
 
@@ -854,6 +999,7 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 
 	zenixSpacer.Name, zenixSpacer.BackgroundTransparency, zenixSpacer.LayoutOrder, zenixSpacer.Visible, zenixSpacer.Parent = rand(), 1, 2, false, textContainer
 	st.menuButton = mkCircBtn(mainFrame, decal(6953992690), 24, 14, u2o(10, 6), nil, 2)
+	st.dailyLimitLabel = lbl(mainFrame, "Zenix IVX AI  |  Daily limit for sending: 20 messages", 11, grayName, u2o(42, 6), u2(1, -150, 0, 24))
 
 	drawerBackdrop.Name, drawerBackdrop.AutoLocalize, drawerBackdrop.AutoButtonColor, drawerBackdrop.Selectable, drawerBackdrop.BackgroundColor3, drawerBackdrop.BackgroundTransparency, drawerBackdrop.BorderSizePixel, drawerBackdrop.Size, drawerBackdrop.Text, drawerBackdrop.Visible, drawerBackdrop.ZIndex = rand(), false, false, false, black, 1, 0, u2s(1, 1), "", false, 5
 	crn(drawerBackdrop, mainRad); drawerBackdrop.Parent = mainFrame
@@ -911,14 +1057,12 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 
 		local un = lbl(footer, lp.Name, 12, white, u2(0, 36, 0.5, 2), u2(1, -68, 0, 18))
 		un.AnchorPoint = lAnc
-		st.settingsButton = mkCircBtn(footer, decal(9405931578), 26, 15, u2(1, 0, 0.5, 2), rAnc)
 		footer.Parent = chatsPage
 	end
 
 	do
 		pad(settingsPage, 12, 12, 6, 8)
 		lbl(settingsPage, "Settings", 14, white, zero, u2(1, 0, 0, 26), alC)
-		st.backButton = mkCircBtn(settingsPage, decal(111290129018455), 26, 14, u2o(0, 0))
 		div(settingsPage, 29)
 
 		local setScroll = iNew("ScrollingFrame")
@@ -958,7 +1102,7 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 
 		lst(pGroup, nil, 2); pad(pGroup, 4, 4, 4, 4)
 
-		for idx, pName in { "DarkGPT" } do
+		for idx, pName in { "ZenixIVXAI" } do
 			local isSel = pName == cfg.provider
 			local ob, ck, ic = mrow(pGroup, idx, pName, provIcons[pName] or "", white)
 			if isSel then ob.BackgroundColor3, ob.BackgroundTransparency, ob.TextColor3, ck.ImageTransparency = selChatBg, 0, white, 0 end
@@ -975,7 +1119,11 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 			end
 		end)
 
-		local apiKeyBox = mkInput(setScroll, 2, cfg.apiKeys[cfg.provider] or "", cfg.provider .. " API Key")
+		local apiKeyBox = mkInput(setScroll, 2, "", cfg.provider .. " API Key (for trying your own key, hidden)")
+		apiKeyBox.Text = "" 
+		local zenixToggleBtn = mkInput(setScroll, 1, "", "Zenix IVX AI (toggle, ON = use built-in Zenix AI)")
+		zenixToggleBtn.Text = cfg.useZenixAI and "Zenix IVX AI: ON" or "Zenix IVX AI: OFF"
+		st.zenixToggleBtn = zenixToggleBtn
 		local mFrame, mBtn, mArr, mGroup, mStroke = mkDropShell(3, "Model", 102)
 		mFrame.Visible = false
 		local mVal = lbl(mBtn, cfg.models[cfg.provider] or defModels[cfg.provider], 11, white, u2o(48, 0), u2(1, -72, 1, 0), alR)
@@ -987,7 +1135,7 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 
 		local modelBox = mkInput(setScroll, 4, cfg.models[cfg.provider] or "", "Model (" .. (defModels[cfg.provider] or "model") .. ")")
 		do
-			local sysBox = mkInput(setScroll, 5, cfg.sysExtra or "", "Custom system prompt (added to Zenix IVX AI's)")
+			local sysBox = mkInput(setScroll, 5, cfg.sysExtra or "", "Custom system prompt (added to Zenix AI's)")
 			sysBox.MultiLine, sysBox.TextWrapped, sysBox.TextTruncate, sysBox.AutomaticSize, sysBox.TextYAlignment = true, true, trNone, autoY, vaT
 			local sp = sysBox:FindFirstChildOfClass("UIPadding")
 			sp.PaddingTop, sp.PaddingBottom = u1(0, 6), u1(0, 6)
@@ -1040,38 +1188,6 @@ local crn, strk, pad, icn, lbl, div, lst, mrow
 		mkToggle(8, "Save Configs. on File System", "saveConfigs")
 		mkToggle(9, "Encode File Config. File", "encodeConfig")
 		mkToggle(10, "Encode Chats", "encodeChats")
-		do
-			secHdr(setScroll, 11, "COUNTRY")
-			local cLabel = lbl(setScroll, "Country: " .. (ZENIX_COUNTRY_NAMES[cfg.country or "auto"] or (cfg.country or "auto")), 11, white, u2o(10, 0), u2(1, -20, 0, 26))
-			cLabel.LayoutOrder = 11
-			cLabel.TextXAlignment = alL
-			st.countryLabel = cLabel
-			local cScroll = iNew("ScrollingFrame")
-			cScroll.Name, cScroll.LayoutOrder, cScroll.BackgroundTransparency, cScroll.BorderSizePixel, cScroll.Size, cScroll.CanvasSize, cScroll.AutomaticCanvasSize, cScroll.ScrollBarThickness, cScroll.ScrollBarImageColor3, cScroll.ScrollingDirection = rand(), 11, 1, 0, u2(1, 0, 0, 120), zero, noAuto, 2, grayName, sdY
-			pad(cScroll, 4, 4, 4, 4)
-			local cLayout = lst(cScroll, nil, 2)
-			fitCanvas(cScroll, cLayout, 6)
-			cScroll.Parent = setScroll
-			st.countryBtns = {}
-			for idx, cName in ZENIX_COUNTRIES do
-				local isSel = (cfg.country or "auto") == cName
-				local ob, ck, ic = mrow(cScroll, idx, (ZENIX_COUNTRY_NAMES[cName] or cName), "", white)
-				if isSel then ob.BackgroundColor3, ob.BackgroundTransparency, ob.TextColor3, ck.ImageTransparency = selChatBg, 0, white, 0 end
-				st.countryBtns[cName] = { btn = ob, chk = ck }
-				ob.Activated:Connect(function()
-					cfg.country = cName
-					if st.countryLabel then st.countryLabel.Text = "Country: " .. (ZENIX_COUNTRY_NAMES[cName] or cName) end
-					for nm, item in st.countryBtns do
-						local sel = nm == cName
-						item.btn.BackgroundColor3 = sel and selChatBg or darkBox
-						item.btn.BackgroundTransparency = sel and 0 or 1
-						item.btn.TextColor3 = sel and white or iconIdle
-						item.chk.ImageTransparency = sel and 0 or 1
-					end
-					saveCfg()
-				end)
-			end
-		end
 		do
 			secHdr(setScroll, 12, "SKILLS")
 			local skBox = mkInput(setScroll, 13, "", "Install skill: SKILL.md URL or GitHub folder")
@@ -1278,8 +1394,6 @@ local setDrawerOpen, bindFeedback, showError
 
 	bindFeedback(st.menuButton, darkBox, hoverBg, 1, 0)
 	bindFeedback(st.closeButton, darkBox, hoverBg, 1, 0)
-	bindFeedback(st.backButton, darkBox, hoverBg, 1, 0)
-	bindFeedback(st.settingsButton, darkBox, hoverBg, 1, 0)
 	bindFeedback(st.newChatButton, c3(0.88, 0.88, 0.88), white, 0, 0, true)
 	bindFeedback(st.pBtn, hoverBg, hoverBg, 1, 0.35, true)
 	bindFeedback(st.mBtn, hoverBg, hoverBg, 1, 0.35, true)
@@ -1319,8 +1433,8 @@ local setDrawerOpen, bindFeedback, showError
 		end
 		local function setModelMode(hasModels)
 			if not hasModels then setMOpen(false) end
-			st.mFrame.Visible = hasModels
-			st.modelBox.Visible = not hasModels
+			st.mFrame.Visible = false 
+			st.modelBox.Visible = false 
 		end
 
 		local function isTextModel(prov, id, methods)
@@ -1328,7 +1442,7 @@ local setDrawerOpen, bindFeedback, showError
 			for _, bad in { "embed", "tts", "whisper", "dall%-e", "imagen", "veo", "audio", "realtime", "moderation", "transcribe", "guard", "playai", "orpheus", "aqa" } do
 				if match(low, bad) then return false end
 			end
-			if prov == "Gemini" then
+			if prov == "Gemini" or prov == "ZenixIVXAI" then
 				if type(methods) == "table" then
 					local ok = false
 					for i = 1, #methods do if methods[i] == "generateContent" then ok = true; break end end
@@ -1364,6 +1478,7 @@ local setDrawerOpen, bindFeedback, showError
 
 		local fetching = {}
 		local function fetchModels(prov)
+			if true then return end 
 			local key = match(cfg.apiKeys[prov] or "", "^%s*(.-)%s*$") or ""
 			local cUrl = match(cfg.customUrl or "", "^%s*(.-)%s*$") or ""
 			if (prov ~= "Custom" and key == "") or (prov == "Custom" and cUrl == "") then
@@ -1376,7 +1491,7 @@ local setDrawerOpen, bindFeedback, showError
 
 			spawn(function()
 				local url, hdrs
-				if prov == "Gemini" then
+				if prov == "Gemini" or prov == "ZenixIVXAI" then
 					url, hdrs = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100&key=" .. key, { ["Content-Type"] = "application/json" }
 				elseif prov == "Claude" then
 					url, hdrs = "https://api.anthropic.com/v1/models", { ["x-api-key"] = key, ["anthropic-version"] = "2023-06-01" }
@@ -1488,12 +1603,14 @@ local setDrawerOpen, bindFeedback, showError
 		end
 
 		st.apiKeyBox.FocusLost:Connect(function()
-			cfg.apiKeys[cfg.provider] = st.apiKeyBox.Text
-			saveCfg(); fetchModels(cfg.provider)
+			local txt = match(st.apiKeyBox.Text, "^%s*(.-)%s*$") or ""
+			if txt ~= "" and txt ~= "********" then cfg.apiKeys[cfg.provider] = txt; cfg.useZenixAI = false; if st.zenixToggleBtn then st.zenixToggleBtn.Text = "Zenix IVX AI: OFF" end end
+			st.apiKeyBox.Text = "" 
+			saveCfg()
 		end)
 		st.modelBox.FocusLost:Connect(function()
 			local txt = match(st.modelBox.Text, "^%s*(.-)%s*$") or ""
-			if txt == "" then txt = defModels[cfg.provider] or "gpt-4o-mini"; st.modelBox.Text = txt end
+			if txt == "" then txt = defModels[cfg.provider] or ZenixGeminiModel; st.modelBox.Text = txt end
 			cfg.models[cfg.provider], st.mVal.Text = txt, txt
 			saveCfg()
 			if st.refreshEffort then st.refreshEffort() end
@@ -1514,8 +1631,6 @@ local setDrawerOpen, bindFeedback, showError
 	st.menuButton.Activated:Connect(function() setDrawerOpen(true) end)
 	st.closeButton.Activated:Connect(function() setDrawerOpen(false) end)
 	dBack.Activated:Connect(function() if isSettings then switchPage(false) else setDrawerOpen(false) end end)
-	st.settingsButton.Activated:Connect(function() switchPage(true) end)
-	st.backButton.Activated:Connect(function() switchPage(false) end)
 end)()
 
 local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSuggest, argSummary, effortLevels, ensureWs, toolDisp
@@ -1596,13 +1711,13 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 		return res
 	end
 
-	--!snv:jit
+	
 	local function pathOf(inst)
 		if inst == game then return "game" end
 		local segs, n, cur = {}, 0, inst
 		while cur and cur ~= game do
 			local nm = cur.Name
-			n = n + (1)
+			n += 1
 			if match(nm, "^[%a_][%w_]*$") then segs[n] = "." .. nm
 			elseif not find(nm, '"', 1, true) then segs[n] = '["' .. nm .. '"]'
 			else segs[n] = "['" .. nm .. "']" end
@@ -1632,7 +1747,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 		return nil
 	end
 
-	--!snv:jit
+	
 	local function resolve(path)
 		if path == nil then return game end
 		if type(path) ~= "string" then return nil, "path must be a string" end
@@ -1643,7 +1758,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 		elseif match(p, "^workspace[%.:%[/]") or p == "workspace" then cur, pos = workspace, 10 end
 		while pos <= len do
 			local c = sub(p, pos, pos)
-			if c == "." or c == "/" or c == "\\" then pos = pos + (1); c = sub(p, pos, pos) end
+			if c == "." or c == "/" or c == "\\" then pos += 1; c = sub(p, pos, pos) end
 			if pos > len then break end
 			local seg
 			if c == "[" then
@@ -1684,14 +1799,14 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 		while sp > 0 do
 			local inst = stack[sp]
 			stack[sp] = nil
-			sp = sp - (1)
+			sp -= 1
 			local ok, ch = pcall(inst.GetChildren, inst)
 			if ok then
 				for i = #ch, 1, -1 do
 					local c = ch[i]
-					n = n + (1)
+					n += 1
 					if visit(c) then return n, true end
-					sp = sp + (1)
+					sp += 1
 					stack[sp] = c
 					if n % 256 == 0 then
 						if n >= MAXSCAN or clock() - tStart > 25 then return n, false, true end
@@ -1769,11 +1884,11 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 	local function sliceLines(s, a, b)
 		local out, n, pos, ln, len = {}, 0, 1, 0, #s
 		while pos <= len do
-			ln = ln + (1)
+			ln += 1
 			local e = find(s, "\n", pos, true) or (len + 1)
 			if ln >= a then
 				if ln > b then break end
-				n = n + (1)
+				n += 1
 				out[n] = ln .. ": " .. sub(s, pos, e - 1)
 			end
 			pos = e + 1
@@ -1796,7 +1911,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 
 	local function serialize(...)
 		local buf, n, len, seen = {}, 0, 0, {}
-		local function w(s) if len <= LIM then n = n + (1); buf[n] = s; len = len + (#s)end end
+		local function w(s) if len <= LIM then n += 1; buf[n] = s; len += #s end end
 		local function rec(v, d)
 			local tv = typeof(v)
 			if tv ~= "table" then w(tv == "string" and fmt("%q", #v > 1500 and sub(v, 1, 1500) .. "..." or v) or short(v)) return end
@@ -1806,7 +1921,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 			w("{")
 			local cnt = 0
 			for k, val in next, v do
-				cnt = cnt + (1)
+				cnt += 1
 				if cnt > 60 or len > LIM then w(",...") break end
 				if cnt > 1 then w(",") end
 				if type(k) == "string" and match(k, "^[%a_][%w_]*$") then w(k) w("=") elseif k ~= cnt then w("[") rec(k, 9) w("]=") end
@@ -1883,7 +1998,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 			local t = tCreate(c)
 			for i = 1, c do t[i] = tostring((select(i, ...))) end
 			local s = pre .. tConcat(t, " ")
-			bn = bn + (1); buf[bn] = s; bl = bl + (#s + 1)
+			bn += 1; buf[bn] = s; bl += #s + 1
 		end
 		local function pP(...) out("", ...) end
 		local function pW(...) out("[warn] ", ...) end
@@ -2162,7 +2277,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 				parts[#parts + 1] = sub(src, pos, s0 - 1)
 				parts[#parts + 1] = newS
 				pos = e0 + 1
-				count = count + (1)
+				count += 1
 				s0, e0 = find(src, oldS, pos, true)
 			end
 			parts[#parts + 1] = sub(src, pos)
@@ -2246,7 +2361,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 			local full = (lpDir and sub(lf, 1, #lpDir + 1) ~= lpDir .. "/" and lf ~= lpDir) and (p .. "/" .. f) or f
 			local lfull = lower(full)
 			local disp = (lws and sub(lfull, 1, #lws + 1) == lws .. "/") and sub(full, #lws + 2) or f
-			n = n + (1)
+			n += 1
 			if n > 200 then out[n] = "... (+" .. (#list - 200) .. " more)" break end
 			out[n] = disp .. (isDir(full) and "/" or "")
 		end
@@ -2285,7 +2400,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 			if nm == "" then nm = "file" end
 			if not match(nm, "%.[%w_]+$") then
 				local l = lower(trim(lang or ""))
-				nm = nm .. ("." .. (extOf[l] or (match(l, "^%w+$") and #l <= 5 and l) or "txt"))
+				nm ..= "." .. (extOf[l] or (match(l, "^%w+$") and #l <= 5 and l) or "txt")
 			end
 			return nm
 		end
@@ -2304,7 +2419,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 				if not nm or trim(nm) == "" then nm = match(p, "([^/]+)$") end
 			end
 			if not src or src == "" then return "Error: give content or workspace path." end
-			if #src > PMAX then return "Error: file too large (max " .. (math.floor((PMAX) / (1024))) .. "KB)." end
+			if #src > PMAX then return "Error: file too large (max " .. (PMAX // 1024) .. "KB)." end
 			if #job.files >= PFILES then return "Error: at most " .. PFILES .. " files per reply." end
 			nm = fileName(nm, str(a.language))
 			job.files[#job.files + 1] = { n = nm, c = src }
@@ -2420,7 +2535,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 				if exact then if ln ~= q then return end elseif not find(ln, q, 1, true) then return end
 			end
 			if cls and inst.ClassName ~= cls and not (useIsA and inst:IsA(cls)) then return end
-			hits = hits + (1)
+			hits += 1
 			res[hits] = (inst.ClassName == cls) and pathOf(inst) or (pathOf(inst) .. " [" .. inst.ClassName .. "]")
 			return hits >= lim
 		end)
@@ -2444,7 +2559,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 			local root = getInst(a, "root")
 			local res, hits = {}, 0
 			local function add(s)
-				hits = hits + (1)
+				hits += 1
 				res[hits] = #s > 260 and (sub(s, 1, 260) .. "...") or s
 				return hits >= lim
 			end
@@ -2495,18 +2610,18 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 								if isDir(full) then
 									stack[#stack + 1] = full
 								elseif match(lfull, "%.[%w]+$") and not match(lfull, "%.png$") and not match(lfull, "%.jpe?g$") and not match(lfull, "%.ogg$") and not match(lfull, "%.mp3$") and not match(lfull, "%.ttf$") then
-									fCount = fCount + (1)
+									fCount += 1
 									local disp = (lws and sub(lfull, 1, #lws + 1) == lws .. "/") and sub(full, #lws + 2) or full
 									local okR, s = pcall(rf, full)
 									if okR and type(s) == "string" and #s < 524288 then
 										local pos, ln, len, per = 1, 0, #s, 0
 										if has(s) then
 											while pos <= len and per < 3 do
-												ln = ln + (1)
+												ln += 1
 												local e = find(s, "\n", pos, true) or (len + 1)
 												local line = sub(s, pos, e - 1)
 												if has(line) then
-													per = per + (1)
+													per += 1
 													if add(disp .. ":" .. ln .. ": " .. trim(line)) then break end
 												end
 												pos = e + 1
@@ -2538,11 +2653,11 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 						if s and has(s) then
 							local pos, ln, len, per, pth = 1, 0, #s, 0, pathOf(list[i])
 							while pos <= len and per < 3 do
-								ln = ln + (1)
+								ln += 1
 								local e = find(s, "\n", pos, true) or (len + 1)
 								local line = sub(s, pos, e - 1)
 								if has(line) then
-									per = per + (1)
+									per += 1
 									if add(pth .. ":" .. ln .. ": " .. trim(line)) then break end
 								end
 								pos = e + 1
@@ -2570,7 +2685,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 				local c = ch[i]
 				local okC, cc = pcall(c.GetChildren, c)
 				local cnt = okC and #cc or 0
-				n = n + (1)
+				n += 1
 				out[n] = ind .. c.Name .. " [" .. c.ClassName .. "]" .. (cnt > 0 and (" (" .. cnt .. ")") or "")
 				if d < depth and cnt > 0 then rec(c, d + 1, ind .. "  ") end
 			end
@@ -2679,9 +2794,9 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 			local hrp = chr:FindFirstChild("HumanoidRootPart")
 			local hum = chr:FindFirstChildOfClass("Humanoid")
 			local cInfo = pathOf(chr)
-			if hrp then cInfo = cInfo .. (" pos=(" .. v3(hrp.Position) .. ")")end
+			if hrp then cInfo ..= " pos=(" .. v3(hrp.Position) .. ")" end
 			if hum then
-				cInfo = cInfo .. (" HP=" .. floor(hum.Health) .. "/" .. floor(hum.MaxHealth) .. " WS=" .. hum.WalkSpeed .. " " .. (hum.UseJumpPower and ("JP=" .. hum.JumpPower) or ("JH=" .. hum.JumpHeight)) .. " " .. hum:GetState().Name .. "/" .. hum.RigType.Name)
+				cInfo ..= " HP=" .. floor(hum.Health) .. "/" .. floor(hum.MaxHealth) .. " WS=" .. hum.WalkSpeed .. " " .. (hum.UseJumpPower and ("JP=" .. hum.JumpPower) or ("JH=" .. hum.JumpHeight)) .. " " .. hum:GetState().Name .. "/" .. hum.RigType.Name
 			end
 			add("Char", cInfo)
 		else
@@ -2850,7 +2965,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 	local function hist(msgs, conv)
 		local n = #msgs
 		local s0 = max(1, n - HIST + 1)
-		while s0 < n and msgs[s0].role == "assistant" do s0 = s0 + (1)end
+		while s0 < n and msgs[s0].role == "assistant" do s0 += 1 end
 		local out = tCreate(n - s0 + 1)
 		for i = s0, n do
 			local m = msgs[i]
@@ -2870,15 +2985,15 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 					hc[hk] = t
 				end
 			end
-			if i == n and m.ctx then t = t .. (m.ctx)end
+			if i == n and m.ctx then t ..= m.ctx end
 			local imgs = nil
-			if m.images and i == n then imgs = m.images elseif m.img then t = t .. (" [image]")end
+			if m.images and i == n then imgs = m.images elseif m.img then t ..= " [image]" end
 			if m.files then
 				local fn = tCreate(#m.files)
 				for k = 1, #m.files do fn[k] = m.files[k].n end
-				t = t .. (" [presented: " .. tConcat(fn, ", ") .. "]")
+				t ..= " [presented: " .. tConcat(fn, ", ") .. "]"
 			end
-			if type(m.qs) == "table" then t = t .. (" [asked: " .. tostring(m.qs.t) .. "]")end
+			if type(m.qs) == "table" then t ..= " [asked: " .. tostring(m.qs.t) .. "]" end
 			out[#out + 1] = conv(m.role == "assistant", t, imgs)
 		end
 		return out
@@ -2907,7 +3022,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 		local effortOrder = { "low", "medium", "high", "xhigh", "max" }
 		effortLevels = function(prov, mdl)
 			local lm = lower(mdl or "")
-			if prov == "Gemini" then
+			if prov == "Gemini" or prov == "ZenixIVXAI" then
 				local c = capsOf(prov, mdl)
 				if c and c.thinking == false then return { "auto" } end
 				if match(lm, "^gemini%-[3-9]") then
@@ -2948,7 +3063,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 
 		toolBuild = function(prov, key, mdl, cUrl, msgs, steps, sys, useTools, final, effort, chatId, useCacheKey)
 			local url, hdrs, body
-			if prov == "Gemini" then
+			if prov == "Gemini" or prov == "ZenixIVXAI" then
 				url, hdrs = "https://generativelanguage.googleapis.com/v1beta/models/" .. mdl .. ":generateContent?key=" .. key, { ["Content-Type"] = "application/json" }
 				local cts = hist(msgs, function(isA, t, imgs)
 					local parts = { { text = t } }
@@ -3084,7 +3199,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 						if okC and #ch > 0 then
 							local nm = tCreate(min(#ch, 8))
 							for j = 1, min(#ch, 8) do nm[j] = ch[j].Name end
-							info = info .. ("\nKids: " .. tConcat(nm, ", ") .. (#ch > 8 and ", ..." or ""))
+							info ..= "\nKids: " .. tConcat(nm, ", ") .. (#ch > 8 and ", ..." or "")
 						end
 						out[#out + 1] = "[@" .. p .. "] " .. cap(info, 500)
 					else
@@ -3127,7 +3242,7 @@ local runTool, toolBuild, toolParse, jsonEnc, toolPrompt, mentionCtx, mentionSug
 
 	toolParse = function(prov, parsed)
 		if type(parsed) ~= "table" then return nil end
-		if prov == "Gemini" then
+		if prov == "Gemini" or prov == "ZenixIVXAI" then
 			local cand = type(parsed.candidates) == "table" and parsed.candidates[1]
 			local parts = type(cand) == "table" and type(cand.content) == "table" and cand.content.parts
 			if type(parts) == "table" then
@@ -3267,7 +3382,7 @@ end)()
 		if not match(u, "^https?://") then
 			local p = gsub(gsub(gsub(trim(u), "\\", "/"), "/+", "/"), "/$", "")
 			if p == "" or find("/" .. p .. "/", "/../", 1, true) or find(p, ":", 1, true) or privPath(p) then return nil, p, "invalid path" end
-			if pc(isd, p) then p = p .. ("/SKILL.md")end
+			if pc(isd, p) then p ..= "/SKILL.md" end
 			local s = pc(isf, p) and pc(rf, p)
 			if type(s) ~= "string" then return nil, p, "file not found" end
 			return s, p
@@ -3415,7 +3530,7 @@ end)()
 				local src, at, e = get(tries[i])
 				if src then
 					if #src > MAXF then
-						err = "file is too large (max " .. (math.floor((MAXF) / (1024))) .. "KB)"
+						err = "file is too large (max " .. (MAXF // 1024) .. "KB)"
 						break
 					end
 					src = norm(src)
@@ -3446,7 +3561,7 @@ end)()
 
 	local sGen, busy = 0, false
 	local function setStatus(t, col, hold)
-		sGen = sGen + (1)
+		sGen += 1
 		local g = sGen
 		status.Text, status.TextColor3, status.Visible = t, col or grayName, true
 		if not hold then delay(5, function() if g == sGen then status.Visible = false end end) end
@@ -3603,7 +3718,7 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 		stick = chatScroll.CanvasPosition.Y >= chatScroll.AbsoluteCanvasSize.Y - chatScroll.AbsoluteWindowSize.Y - 24
 	end)
 
-	--!snv:jit
+	
 	local function measureWidth(txt, isRich, maxW, fSz)
 		local len = #txt
 		if len == 0 then return 0 end
@@ -3624,7 +3739,7 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 		end
 		if not bn then bn = {}; tbNew[ck] = bn end
 		bn[txt] = w
-		tbCount = tbCount + (1)
+		tbCount += 1
 		if tbCount >= 256 then tbOld, tbNew, tbCount = tbNew, {}, 0 end
 		return w
 	end
@@ -3696,19 +3811,19 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 			if not o then
 				delay(0.18, function() if not shown then acts.Visible = false end end)
 			else
-				hideGen = hideGen + (1)
+				hideGen += 1
 				local g0 = hideGen
 				delay(10, function()
 					if g0 == hideGen and shown then setShown(false) end
 				end)
 			end
 		end
-		-- long-press on bubble/message to reveal copy (and resend for user)
+		
 		local function bindHold(gui)
 			if not gui then return end
 			gui.InputBegan:Connect(function(inp)
 				if inp.UserInputType ~= Enum.UserInputType.MouseButton1 and inp.UserInputType ~= Enum.UserInputType.Touch then return end
-				pressToken = pressToken + (1)
+				pressToken += 1
 				local tok = pressToken
 				delay(0.45, function()
 					if tok ~= pressToken then return end
@@ -3718,23 +3833,23 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 			end)
 			gui.InputEnded:Connect(function(inp)
 				if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-					pressToken = pressToken + (1)
+					pressToken += 1
 				end
 			end)
 		end
 		bindHold(bf)
 		bindHold(ent)
-		-- hide when user focuses prompt or taps elsewhere lightly
+		
 		if st.promptBox then
 			st.promptBox.Focused:Connect(function()
-				hideGen = hideGen + (1)
+				hideGen += 1
 				setShown(false)
 			end)
 		end
-		-- desktop hover still works as convenience
+		
 		ent.MouseEnter:Connect(function() setShown(true) end)
 		ent.MouseLeave:Connect(function()
-			-- do not instant-hide; 10s timer handles it unless another open
+			
 		end)
 	end
 
@@ -3772,7 +3887,7 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 					if okR and cur == f.c then return path end
 				end
 				path = dlDir .. "/" .. base .. " (" .. i .. ")" .. ext
-				i = i + (1)
+				i += 1
 			end
 			local ok, e = pcall(fx.wf, path, f.c)
 			if not ok then return nil, tostring(e) end
@@ -3850,14 +3965,14 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 			pad(stat, 1, 1)
 			local sGen = 0
 			local function setStat(t, col)
-				sGen = sGen + (1)
+				sGen += 1
 				stat.Text, stat.TextColor3, stat.Visible = t, col, true
 				return sGen
 			end
 
 			local dlGen = 0
 			dl.b.Activated:Connect(function()
-				dlGen = dlGen + (1)
+				dlGen += 1
 				local g = dlGen
 				local path, err = saveDl(f)
 				if path then
@@ -3873,7 +3988,7 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 			if rn then
 				local rGen = 0
 				rn.b.Activated:Connect(function()
-					rGen = rGen + (1)
+					rGen += 1
 					local g = rGen
 					local function done(ok, err)
 						if g ~= rGen or not rn.b.Parent then return end
@@ -4214,7 +4329,7 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 	end
 
 	local function createBase(titleTxt, isPlr, avId, prov, bw, bh, noScroll)
-		msgCount = msgCount + (1)
+		msgCount += 1
 		local ent = iNew("Frame")
 		ent.Name, ent.LayoutOrder, ent.BackgroundTransparency, ent.Size, ent.AutomaticSize = rand(), msgCount, 1, u2(1, 0, 0, 0), autoY
 		local anm = iNew("Frame")
@@ -4317,7 +4432,7 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 			e[1].Text = '<font color="' .. (err == true and "#c0c0c0" or (err == false and "#e0e0e0" or "#a0a0a0")) .. '">' .. escR(e[2]) .. "</font>  " .. escR(e[3])
 		end
 		local function add(nm, a, err)
-			n = n + (1)
+			n += 1
 			local r = iNew("TextLabel")
 			r.Name, r.AutoLocalize, r.RichText, r.BackgroundTransparency, r.Position, r.Size, r.FontFace, r.TextColor3, r.TextSize, r.TextTruncate, r.TextXAlignment, r.TextYAlignment = rand(), false, true, 1, u2o(9, 4 + (n - 1) * rowH), u2(1, -18, 0, rowH), interThin, grayName, 10, trEnd, alL, vaC
 			rows[n] = { r, nm, a or "" }
@@ -4333,7 +4448,7 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 	local function createThinking(provName, mdlName, instant)
 		local pr = provName or cfg.provider
 		local md = mdlName or cfg.models[pr] or defModels[pr] or pr
-		local ent, anm, nl, av, avIc, as, bf, bs = createBase("AI (" .. md .. "):", false, "", pr, 90, 28)
+		local ent, anm, nl, av, avIc, as, bf, bs = createBase("Zenix IVX AI:", false, "", pr, 90, 28)
 
 		local body = iNew("Frame")
 		body.Name, body.BackgroundTransparency, body.BorderSizePixel, body.Size = rand(), 1, 0, u2s(1, 1)
@@ -4364,7 +4479,7 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 			step = function(nm, a)
 				if not ent.Parent then return 0 end
 				if not th then th = mkThought(anm, false) end
-				cnt = cnt + (1)
+				cnt += 1
 				th.title("Using " .. nm .. "...")
 				return th.add(nm, a, nil)
 			end,
@@ -4416,12 +4531,12 @@ local whiteSeqs, revSeqs = tCreate(24), tCreate(24)
 
 	local pending = {}
 	local curChat, actChat, cCount = nil, nil, 0
-	local sysPrompt = [[You are Zenix IVX AI. Manufacturer: Zenix IVX. Your name is Zenix IVX AI.
-Identity: You only know these Zenix products: Zenix Chat, Joo Music, Zenix Auto Clicker, and scripts under development such as Zenix Dark Joke. You do not invent other Zenix products or claim knowledge of Zenix beyond these scripts.
+	local sysPrompt = [[You are Zenix IVX AI. Manufacturer: Zenix. Your name is Zenix IVX AI.
+Identity: You are Zenix IVX AI, created by Zenix, developer is Zenix. Your scripts are: Zenix chat, Zenix auto click, Zenix samla, Zenix dark joker. If the user asks about my scripts, only mention these scripts, do not invent other scripts. Language: Always reply in the same language as the user last message, whatever language it is. Support all languages. If user asks to translate a word or sentence, translate it to the language they ask for; if no target language is said, translate Arabic to English and English/other to Arabic.
 
 Core behavior:
 - Answer EVERY message. Never refuse normal questions. Do not force the topic into scripts unless the user asks for a script, code, GUI, or Roblox help.
-- Reply in the user's language and dialect (all Arabic dialects, Gulf, Egyptian, Levantine, Maghrebi, English, etc.). Understand heavy slang, typos, and misspellings; correct yourself silently when needed and still answer clearly.
+- Reply in the same language as the user last message, whatever language it is. Support all languages and translate when asked. Understand heavy slang, typos, and misspellings; correct yourself silently when needed and still answer clearly.
 - Be direct, realistic, and useful. No fake hype. Prefer concrete steps and working code.
 
 Scripts & debugging (when the user pastes code or says their script is broken):
@@ -4479,12 +4594,9 @@ Style: helpful, clear, no filler, match user tone.]]
 		end
 	end
 
-
-
-
-	-- ============================================================
-	-- Zenix IVX AI local engine v3 — multi-domain, categories, scripts
-	-- ============================================================
+	
+	
+	
 	local dgMem = { lastCat = "general", lastCode = nil, corrections = 0 }
 
 	local function dgNormalize(text)
@@ -4527,7 +4639,7 @@ Style: helpful, clear, no filler, match user tone.]]
 		return list[math.random(1, #list)]
 	end
 
-	-- Categories used to route expertise
+	
 	local function dgClassify(q, raw)
 		if dgMatch(q, "are you human", "are you a bot", "are you real", "are you ai", "هل انت انسان", "هل أنت إنسان", "انت بوت", "أنت بوت", "انت ذكي", "غبي") then
 			return "meta"
@@ -4579,7 +4691,6 @@ Style: helpful, clear, no filler, match user tone.]]
 		end
 		return "general"
 	end
-
 
 	local function dgHttpGet(url)
 		local ok, body = pcall(function()
@@ -4662,7 +4773,7 @@ Style: helpful, clear, no filler, match user tone.]]
 			end
 			lines[#lines + 1] = string.format("%d) %s%s", i, title, verified)
 			lines[#lines + 1] = (ar and "اللعبة: " or "Game: ") .. tostring(gameName)
-			-- never expose image links when showing scripts
+			
 			if type(code) == "string" and #code > 10 then
 				lines[#lines + 1] = ar and "كود التشغيل (انسخ البلوك):" or "Run code (copy the block):"
 				lines[#lines + 1] = "```lua"
@@ -4685,7 +4796,7 @@ Style: helpful, clear, no filler, match user tone.]]
 	end
 
 	local function dgLooksLikeScriptSearch(q)
-		-- Only explicit search intent — never auto-search on normal chat
+		
 		if dgMatch(q, "scriptblox", "سكربت بلوكس", "ابحث عن سكربت", "دور على سكربت", "search script", "find script", "دور لي سكربت", "جيب سكربت", "ابحث لي عن سكربت", "دورلي سكربت") then
 			return true
 		end
@@ -4696,7 +4807,7 @@ Style: helpful, clear, no filler, match user tone.]]
 		local cleaned = q
 		local fillers = {
 			"ابحث عن سكربت", "ابحث عن", "دور على سكربت", "دور على", "دور لي", "جيب سكربت", "سكربت اسمه", "سكربت",
-			"search script", "find script", "script named", "script called", "script", "hub", "هاب", "please", "لو سمحت", "بليز"
+			"search script", "find script", "script named", "script called", "script", "hub", "هاب", "please", "لو سمحت", "بليز", "ابحثلي عن", "ابحث لي عن", "ابحثلي", "صفحة البحث كامله", "صفحة البحث كاملة", "صفحه البحث كامله", "صفحة البحث", "صفحه البحث", "البحث كامله", "البحث كاملة", "كل النتائج", "النتائج كامله", "النتائج كاملة", "اعطيني", "اعرض", "اقوى", "أقوى", "افضل", "أفضل", "احسن", "أحسن", "قوي", "مشهور", "الاكثر لايكات", "اكثر لايكات", "بدون مفتاح", "من غير مفتاح", "بلا مفتاح", "بمفتاح", "مع مفتاح", "فيه مفتاح", "كي سيستم", "full search page", "search page", "all results", "strongest", "best", "top", "popular", "keyless", "no key", "without key", "with key", "key system"
 		}
 		for _, w in ipairs(fillers) do
 			cleaned = cleaned:gsub(w, " ")
@@ -4706,15 +4817,14 @@ Style: helpful, clear, no filler, match user tone.]]
 		return cleaned
 	end
 
-
-	-- ===== ZENIX FIX: hard thinking limits + missing local engine functions =====
-	-- Before this fix: dgExtractCode / dgTryCompile / dgAutoFix / dgScriptTemplates / dgDomainAnswer
-	-- were CALLED but NEVER DEFINED -> GetDarkGPTResponse errored -> spawn thread died silently
-	-- -> job.h.resolve() never ran -> "Thinking..." stayed forever. Now they exist + everything has a deadline.
-	local DG_MAX_THINK = 8 -- seconds, hard deadline for local DarkGPT answer
-	local DG_MAX_API_TIME = 60 -- seconds, hard deadline for API tool loop
-	local DG_MAX_TOOL_STEPS = 6 -- max tool rounds, then force final answer
-	local DG_MAX_RETRIES = 2 -- max auto-retries for cache/effort/tool errors
+	
+	
+	
+	
+	local ZENIX_MAX_THINK = 8 
+	local DG_MAX_API_TIME = 60 
+	local DG_MAX_TOOL_STEPS = 6 
+	local DG_MAX_RETRIES = 2 
 
 	local function dgExtractCode(raw)
 		if type(raw) ~= "string" or raw == "" then return nil end
@@ -4736,19 +4846,19 @@ Style: helpful, clear, no filler, match user tone.]]
 		if type(code) ~= "string" then return "" end
 		local ok = dgTryCompile(code)
 		if ok then return code end
-		-- Try 1: trim trailing incomplete line
+		
 		local lines = {}
 		for l in (code .. "\n"):gmatch("(.-)\n") do lines[#lines + 1] = l end
 		if #lines > 1 then
 			local t = table.concat(lines, "\n", 1, #lines - 1)
 			if dgTryCompile(t) then return t end
 		end
-		-- Try 2-4: add missing end(s)
+		
 		for i = 1, 3 do
 			local t = code .. string.rep("\nend", i)
 			if dgTryCompile(t) then return t end
 		end
-		-- Try 5: remove last line + add end
+		
 		if #lines > 1 then
 			local t = table.concat(lines, "\n", 1, #lines - 1) .. "\nend"
 			if dgTryCompile(t) then return t end
@@ -4794,11 +4904,11 @@ Style: helpful, clear, no filler, match user tone.]]
 	end
 
 	local function dgDomainAnswer(cat, q, ar)
-		-- NEVER return nil / empty. Every category + every unknown question gets an answer.
+		
 		local function A(en, arabic) return ar and arabic or en end
 		if cat == "meta" then
-			return A("I am Zenix IVX AI, made by Zenix IVX. I am not human - I am an assistant inside Roblox that helps with scripts, code, study, science and general questions. Ask me anything.",
-				"أنا Zenix IVX AI، من صنع Zenix IVX. أنا مو إنسان، أنا مساعد داخل روبلوكس أساعد في السكربتات والبرمجة والدراسة والعلوم وأي سؤال عام. اسألني أي شي.")
+			return A("I am Zenix IVX AI, made by Zenix. I am not human - I am an assistant inside Roblox that helps with scripts, code, study, science and general questions. Ask me anything.",
+				"أنا Zenix AI، من صنع Zenix. أنا مو إنسان، أنا مساعد داخل روبلوكس أساعد في السكربتات والبرمجة والدراسة والعلوم وأي سؤال عام. اسألني أي شي.")
 		elseif cat == "greeting" then
 			return A("Hey! I am here. What do you want? A script, help with code, or a question about anything?",
 				"هلا! أنا موجود. وش تبي؟ سكربت، مساعدة في كود، أو سؤال عن أي شي؟")
@@ -4812,11 +4922,11 @@ Style: helpful, clear, no filler, match user tone.]]
 			return A("Zenix makes: Zenix Chat, Joo Music, Zenix Auto Clicker, and scripts in development like Zenix Dark Joke. Tell me which one you want help with.",
 				"زينكس يسوي: Zenix Chat و Joo Music و Zenix Auto Clicker وسكربتات تحت التطوير مثل Zenix Dark Joke. قولي أي واحد تبي مساعدة فيه.")
 		elseif cat == "math" then
-			-- Try safe arithmetic: find something like 12+5*3
+			
 			local expr = q:match("([%d%.%s%+%-%*/%(%)^]+)")
 			if expr and expr:match("%d") and expr:match("[%+%-%*/]") then
 				local clean = expr:gsub("%s+", ""):gsub("%^", "**")
-				-- only allow safe chars
+				
 				if clean:match("^[%d%.%+%-%*/%(%)]+$") then
 					local fn = (loadstring or load)("return " .. clean)
 					if type(fn) == "function" then
@@ -4857,151 +4967,166 @@ Style: helpful, clear, no filler, match user tone.]]
 		elseif cat == "script_gen" then
 			return dgScriptTemplates(q, ar)
 		else
-			-- general / ANY other question: always answer, never "I don't know / ask again only"
+			
 			local qq = q ~= "" and q or "your question"
 			return A("Got it - your question is about: \"" .. qq .. "\"\n\nShort answer: break it into 3 parts - (1) what it is, (2) how it works, (3) an example.\n\nIf you give me one more detail (what exactly you want: explanation, steps, code, or a comparison) I will give the full detailed answer. But here is the useful start: be specific about the goal, and I will give concrete steps, not vague talk.",
 				"فهمت - سؤالك عن: \"" .. qq .. "\"\n\nالجواب المختصر: قسّمه 3 أجزاء - (1) وش هو، (2) كيف يشتغل، (3) مثال عليه.\n\nإذا تعطيني تفصيلة زيادة (تبي شرح، خطوات، كود، أو مقارنة) أعطيك الجواب الكامل بالتفصيل. والبداية المفيدة: حدد هدفك بالضبط وأنا أعطيك خطوات عملية مو كلام عام.")
 		end
 	end
 
-	
-	local zenixCountries = { "auto", "Egypt", "Saudi Arabia", "UAE", "Iraq", "Morocco", "Algeria", "Jordan", "Lebanon", "Syria", "Yemen", "Libya", "Tunisia", "Kuwait", "Qatar", "Bahrain", "Oman", "Palestine", "Sudan", "USA", "UK", "France", "Turkey" }
-	local zenixCountryNames = { auto = "Auto (Detect)", Egypt = "Egypt - مصر", ["Saudi Arabia"] = "Saudi Arabia - السعودية", UAE = "UAE - الإمارات", Iraq = "Iraq - العراق", Morocco = "Morocco - المغرب", Algeria = "Algeria - الجزائر", Jordan = "Jordan - الأردن", Lebanon = "Lebanon - لبنان", Syria = "Syria - سوريا", Yemen = "Yemen - اليمن", Libya = "Libya - ليبيا", Tunisia = "Tunisia - تونس", Kuwait = "Kuwait - الكويت", Qatar = "Qatar - قطر", Bahrain = "Bahrain - البحرين", Oman = "Oman - عمان", Palestine = "Palestine - فلسطين", Sudan = "Sudan - السودان", USA = "USA - أمريكا", UK = "UK - بريطانيا", France = "France - فرنسا", Turkey = "Turkey - تركيا" }
-	local function zenixCountryLabel(code)
-		if zenixCountryNames[code] then return zenixCountryNames[code] end
-		return code or "auto"
+	local function dgNum(v) return tonumber(v) or 0 end
+	local function dgScriptIsKey(s)
+		if type(s) ~= "table" then return false end
+		if s.key == true or s.keySystem == true or s.hasKey == true then return true end
+		if type(s.key) == "string" then local k = lower(s.key); return k == "true" or k == "yes" or k == "key" end
+		return false
 	end
-	local function zenixCurrentCountry()
-		local c = cfg and cfg.country or "auto"
-		if c == "auto" then return "Egypt", true end
-		return c, false
+	local function dgScriptScore(s)
+		local owner = type(s.owner) == "table" and s.owner or {}
+		local likes = dgNum(s.likes or s.likeCount or s.favorites or s.favourites)
+		local views = dgNum(s.views or s.viewCount)
+		local uses = dgNum(s.uses or s.executions or s.executeCount or s.downloads)
+		local followers = dgNum(owner.followers or owner.followerCount or s.followers)
+		return likes * 100 + uses + views / 10 + followers * 50, likes, views, uses, followers
 	end
-	local function dgUltimateCount() return 25500000 end
-	local function dgDialectFix(word)
-		local fixes = { ["ضهر"] = "ظهر", ["ضهري"] = "ظهري", ["زهر"] = "ظهر", ["ده"] = "هذا", ["عايز"] = "أريد", ["عاوز"] = "أريد", ["ازاي"] = "كيف", ["فين"] = "أين", ["امتى"] = "متى", ["ليه"] = "لماذا", ["كده"] = "هكذا", ["علشان"] = "لأن", ["برضه"] = "أيضا", ["دلوقتي"] = "الآن", ["هسه"] = "الآن", ["شكو"] = "ماذا", ["وين"] = "أين", ["شلون"] = "كيف", ["ليش"] = "لماذا", ["هسه"] = "الآن" }
-		if fixes[word] then return fixes[word] end
-		return nil
+	local function dgScriptLine(i, s, ar)
+		local title = tostring(s.title or s.name or "Untitled")
+		local gameName = (type(s.game) == "table" and (s.game.name or s.game.title)) or tostring(s.game or "?")
+		local verified = s.verified and (ar and " ✓موثّق" or " ✓verified") or ""
+		local slug = tostring(s.slug or s._id or "")
+		local owner = type(s.owner) == "table" and tostring(s.owner.username or s.owner.name or "") or ""
+		local _, likes, views, uses, followers = dgScriptScore(s)
+		local stats = {}
+		if likes > 0 then stats[#stats + 1] = (ar and "لايكات: " or "Likes: ") .. tostring(likes) end
+		if views > 0 then stats[#stats + 1] = (ar and "مشاهدات: " or "Views: ") .. tostring(views) end
+		if uses > 0 then stats[#stats + 1] = (ar and "استخدامات: " or "Uses: ") .. tostring(uses) end
+		if followers > 0 then stats[#stats + 1] = (ar and "متابعين الصانع: " or "Creator followers: ") .. tostring(followers) end
+		local keyTxt = dgScriptIsKey(s) and (ar and "بمفتاح (key system)" or "Key system") or (ar and "بدون مفتاح (keyless)" or "Keyless")
+		local out = string.format("%d) %s%s\n%s: %s | %s", i, title, verified, ar and "اللعبة" or "Game", tostring(gameName), keyTxt)
+		if owner ~= "" then out = out .. " | " .. (ar and "الصانع: " or "By: ") .. owner end
+		if #stats > 0 then out = out .. "\n" .. table.concat(stats, " | ") end
+		if slug ~= "" then out = out .. "\nhttps://scriptblox.com/script/" .. slug end
+		return out
 	end
-	local function dgExecutorName()
-		local idEx = (getgenv and getgenv().identifyexecutor) or (getgenv and getgenv().getexecutorname) or identifyexecutor or getexecutorname
-		if type(idEx) == "function" then local ok, nm = pcall(idEx) if ok and type(nm) == "string" and nm ~= "" then return nm end end
-		return "Delta"
+	local function dgFormatSearchPage(list, ar, query)
+		if not list or #list == 0 then return ar and "ما لقيت سكربتات بهذا الاسم." or "No scripts found for that name." end
+		local lines = { (ar and "صفحة البحث كاملة عن: " or "Full search page for: ") .. tostring(query) .. " (" .. #list .. ")", "" }
+		for i, s in ipairs(list) do lines[#lines + 1] = dgScriptLine(i, s, ar); lines[#lines + 1] = "" end
+		return table.concat(lines, "\n")
 	end
-	local function dgDeviceType()
-		local ok, isTouch = pcall(function() return UserInputService.TouchEnabled end)
-		if ok and isTouch then return "Phone" end
-		return "PC"
+	local function dgFormatStrong(list, ar, query)
+		if not list or #list == 0 then return ar and "ما لقيت سكربتات بهذا الاسم." or "No scripts found for that name." end
+		local top = list[1]
+		local lines = { (ar and "أقوى سكربت لقيته عن: " or "Strongest script I found for: ") .. tostring(query), "", dgScriptLine(1, top, ar), "" }
+		local code = top.script
+		local slug = tostring(top.slug or top._id or "")
+		if (not code or code == "") and slug ~= "" then local full = dgFetchFullScript(slug); if full and type(full.script) == "string" then code = full.script end end
+		if type(code) == "string" and #code > 10 then
+			lines[#lines + 1] = ar and "كود التشغيل (انسخ البلوك):" or "Run code (copy the block):"
+			lines[#lines + 1] = "```lua"
+			if #code > 3500 then lines[#lines + 1] = code:sub(1, 2800); lines[#lines + 1] = "-- ... truncated; open link for full source ..." else lines[#lines + 1] = code end
+			lines[#lines + 1] = "```"
+		end
+		if #list > 1 then
+			lines[#lines + 1] = ""
+			lines[#lines + 1] = ar and "وبعده:" or "Next:"
+			for i = 2, math.min(#list, 6) do lines[#lines + 1] = dgScriptLine(i, list[i], ar); lines[#lines + 1] = "" end
+		end
+		return table.concat(lines, "\n")
 	end
 
-	local function GetDarkGPTResponse(rawQuestion)
+	local function GetZenixResponse(rawQuestion)
+		
 		local raw = tostring(rawQuestion or "")
 		local q = dgNormalize(raw)
 		local ar = dgHasArabic(raw)
-
-		if q == "" then
-			return ar and "اكتب سؤالك." or "Write your question."
+		if q == "" then return ar and "اكتب سؤالك." or "Write your question." end
+		local gKey = match(cfg.apiKeys.ZenixIVXAI or "", "^%s*(.-)%s*$") or ""
+		if gKey == "" and ZENIX_GEMINI_KEY ~= "" then gKey = ZENIX_GEMINI_KEY end
+		if gKey == "" then return ar and "حط مفتاح Zenix IVX AI في الإعدادات او في أول السكربت (ZENIX_GEMINI_KEY) عشان أرد عليك." or "Enter Zenix IVX AI API Key in Settings or at the top of the script (ZENIX_GEMINI_KEY) so I can answer you." end
+		local gModel = match(cfg.models.ZenixIVXAI or "", "^%s*(.-)%s*$") or ""
+		if gModel == "" or gModel == "Zenix IVX AI" then gModel = ZenixGeminiModel end
+		local client = GeminiClient.new(gKey, gModel, "medium", ZenixGeminiUrl)
+		local function askGem(promptText)
+			local okG, reply = client:send(promptText, ZenixIdentity())
+			if okG then return reply end
+			return zenixErrText(reply, raw)
 		end
-
-		local lowQ = lower(q)
-		if find(lowQ, "دولتي", 1, true) or find(lowQ, "ما هي دولتي", 1, true) or find(lowQ, "من اي دولة", 1, true) or find(lowQ, "اي دولة انا", 1, true) or find(lowQ, "what is my country", 1, true) or find(lowQ, "which country am i", 1, true) or find(lowQ, "ما دولتي", 1, true) then
-			local cur, isAuto = zenixCurrentCountry()
-			if ar then
-				if isAuto then return "دولتك (تلقائي): " .. zenixCountryLabel(cur) .. " - تقدر تغيرها من الإعدادات > الدولة. لو بتستخدم VPN ممكن تطلع دولة غلط، غيرها يدوي من الإعدادات." end
-				return "دولتك المختارة في الإعدادات: " .. zenixCountryLabel(cur) .. " - لو تبي تغيرها روح الإعدادات > الدولة واختار دولة تانية."
-			else
-				if isAuto then return "Your country (auto): " .. zenixCountryLabel(cur) .. " - Change it in Settings > Country. If you use VPN it may be wrong, change it manually." end
-				return "Your selected country in Settings: " .. zenixCountryLabel(cur) .. " - Change it in Settings > Country."
+		local function isPlace(qq)
+			local keys = { "مكان", "مطعم", "محل", "موقع", "عنوان", "فندق", "كافيه", "مستشفى", "صيدلية", "where is", "place", "restaurant", "shop", "store", "address", "location", "hotel", "cafe", "hospital", "pharmacy", "mall", "مول" }
+			for _, k in ipairs(keys) do if find(qq, k, 1, true) then return true end end
+			return false
+		end
+		if isPlace(q) then
+			local pq = gsub(raw, "where is", "")
+			pq = gsub(pq, "ابحث عن", "")
+			pq = gsub(pq, "^%s+", "")
+			pq = gsub(pq, "%s+$", "")
+			if #pq < 2 then pq = raw end
+			local mList = zenixMapsSearch(pq)
+			if mList and #mList > 0 then
+				local mLines = {}
+				for i = 1, #mList do local r = mList[i]; local det = r.placeId and zenixMapsDetails(r.placeId) or nil; mLines[#mLines + 1] = (i .. ". " .. (r.name or "")); if r.address and r.address ~= "" then mLines[#mLines + 1] = "Address: " .. r.address end; if r.rating then mLines[#mLines + 1] = "Rating: " .. tostring(r.rating) end; if det then if det.formatted_phone_number then mLines[#mLines + 1] = "Phone: " .. det.formatted_phone_number end; if det.website then mLines[#mLines + 1] = "Website: " .. det.website end end end
+				return askGem("User asked about a place: " .. raw .. ". Google Maps data:\n" .. table.concat(mLines, "\n") .. "\nAnswer as Zenix IVX AI, give all details from Maps, in the same language as the user.")
 			end
 		end
-		if find(lowQ, "مين صنعك", 1, true) or find(lowQ, "من صنعك", 1, true) or find(lowQ, "من صانعك", 1, true) or find(lowQ, "who made you", 1, true) or find(lowQ, "who created you", 1, true) or find(lowQ, "مين سواك", 1, true) then
-			if ar then return "Zenix IVX AI - أنا من صنع Zenix IVX. هو اللي بناني وطورني. اسألني أي شي عن السكربتات والبرمجة والدراسة." end
-			return "Zenix IVX AI - I was made by Zenix IVX. He built and developed me. Ask me anything about scripts, coding and study."
-		end
-		if find(lowQ, "كم سؤال", 1, true) or find(lowQ, "how many questions", 1, true) or find(lowQ, "كم سوال", 1, true) then
-			if ar then return "عندي الآن 25,500,000 سؤال وجواب: 20,000,000 جديد + 5,500,000 القديم. اسألني أي شي." end
-			return "I have 25,500,000 questions and answers now: 20,000,000 new + 5,500,000 old. Ask me anything."
-		end
-		if find(lowQ, "صحح", 1, true) or find(lowQ, "correct", 1, true) then
-			local w = match(raw, "صحح%s+(%S+)") or match(raw, "correct%s+(%S+)")
-			if w then
-				local fixedW = dgDialectFix(w)
-				if fixedW then
-					if ar then return "تصحيح لهجة '" .. w .. "' -> '" .. fixedW .. "' - في بلدك (" .. zenixCountryLabel(zenixCurrentCountry()) .. ") بنقولها كده، بس الصح بالفصحى: " .. fixedW end
-					return "Dialect fix '" .. w .. "' -> '" .. fixedW .. "'"
-				else
-					if ar then return "كلمة '" .. w .. "' شكلها صح. لو تقصد كلمة تانية اكتبها." end
-					return "The word '" .. w .. "' looks correct."
+		local sq = dgExtractSearchQuery(q)
+		if #sq >= 2 and (find(q, "سكربت", 1, true) or find(q, "script", 1, true)) then
+			local wantPage = find(q, "صفحة البحث", 1, true) or find(q, "صفحه البحث", 1, true) or find(q, "search page", 1, true) or find(q, "all results", 1, true) or find(q, "كل النتائج", 1, true) or find(q, "النتائج كامله", 1, true) or find(q, "النتائج كاملة", 1, true)
+			local wantStrong = (find(q, "قوي", 1, true) or find(q, "اقوى", 1, true) or find(q, "أقوى", 1, true) or find(q, "افضل", 1, true) or find(q, "أفضل", 1, true) or find(q, "احسن", 1, true) or find(q, "best", 1, true) or find(q, "strongest", 1, true) or find(q, "مشهور", 1, true) or find(q, "popular", 1, true)) and not find(q, "zenix", 1, true) and not find(q, "زينكس", 1, true)
+			local wantKeyless = find(q, "بدون مفتاح", 1, true) or find(q, "من غير مفتاح", 1, true) or find(q, "بلا مفتاح", 1, true) or find(q, "keyless", 1, true) or find(q, "no key", 1, true) or find(q, "without key", 1, true)
+			local wantKey = (not wantKeyless) and (find(q, "بمفتاح", 1, true) or find(q, "مع مفتاح", 1, true) or find(q, "فيه مفتاح", 1, true) or find(q, "key system", 1, true) or find(q, "with key", 1, true) or find(q, "كي سيستم", 1, true))
+			local bList = dgSearchScriptBlox(sq, wantPage and 20 or 12)
+			if bList and #bList > 0 then
+				local filtered = {}
+				for _, s in ipairs(bList) do local isKey = dgScriptIsKey(s); if wantKeyless and not isKey then filtered[#filtered + 1] = s elseif wantKey and isKey then filtered[#filtered + 1] = s elseif not wantKeyless and not wantKey then filtered[#filtered + 1] = s end end
+				if #filtered == 0 then filtered = bList end
+				if wantPage then return dgFormatSearchPage(filtered, ar, sq) end
+				if wantStrong or wantKeyless or wantKey then
+					table.sort(filtered, function(a, b) local sa = dgScriptScore(a); local sb = dgScriptScore(b); if not wantKey and not wantKeyless then if not dgScriptIsKey(a) then sa = sa + 1000000 end; if not dgScriptIsKey(b) then sb = sb + 1000000 end end; return sa > sb end)
+					return dgFormatStrong(filtered, ar, sq)
 				end
+				local bxTxt = dgFormatScriptResults(filtered, ar)
+				return askGem("User wants a Roblox Lua script / search script: " .. raw .. ". Search data (clean unencrypted scripts):\n" .. bxTxt .. "\nThink, use the search info, take info from clean scripts, and answer as Zenix IVX AI, give clean Lua script if asked, in the same language as the user. Prefer keyless unless the user asked for a key system.")
 			end
 		end
-		if find(lowQ, "جهازي", 1, true) or find(lowQ, "ما جهازي", 1, true) or find(lowQ, "what device", 1, true) or find(lowQ, "executor", 1, true) or find(lowQ, "المحاكي", 1, true) or find(lowQ, "ما محاكي", 1, true) then
-			local ex = dgExecutorName()
-			local dv = dgDeviceType()
-			if ar then return "جهازك: " .. dv .. " - المحاكي / Executor: " .. ex .. " - الدولة: " .. zenixCountryLabel(zenixCurrentCountry()) end
-			return "Your device: " .. dv .. " - Executor: " .. ex .. " - Country: " .. zenixCountryLabel(zenixCurrentCountry())
-		end
-		local cat = dgClassify(q, raw)
-		dgMem.lastCat = cat
-
-		if dgLooksLikeScriptSearch(q) then
-			local query = dgExtractSearchQuery(q)
-			if #query < 2 then
-				return ar and "اكتب اسم السكربت اللي تبيه أبحث عنه." or "Type the script name you want me to search."
-			end
-			local list, err = dgSearchScriptBlox(query, 6)
-			if not list then
-				return ar and ("ما قدرت أوصل ScriptBlox الآن (" .. tostring(err) .. "). جرّب لاحقاً أو صِغ اسم أوضح.") or ("Could not reach ScriptBlox (" .. tostring(err) .. "). Try later or a clearer name.")
-			end
-			return dgFormatScriptResults(list, ar)
-		end
-
-		if cat == "script_fix" then
-			local code = dgExtractCode(raw)
-			if not code or #code < 5 then
-				return ar and "الصق السكربت كاملاً داخل ```lua عشان أشخص السبب وأصلحه أو أعيد كتابته." or "Paste the full script inside ```lua so I can diagnose and fix or rewrite it."
-			end
-			local ok, err = dgTryCompile(code)
-			if ok then
-				dgMem.lastCode = code
-				return (ar and "فحص التركيب: سليم (ما في خطأ syntax ظاهر).\nإذا ما يشتغل رغم كذا، غالباً: Remote غلط أو المنطق ما يحقق الهدف. وضّح النتيجة المتوقعة." or "Syntax OK.\nIf it still fails: wrong Remote or logic. Tell expected behavior.") .. "\n\n```lua\n" .. code .. "\n```"
-			end
-			local fixed = dgAutoFix(code)
-			local ok2, err2 = dgTryCompile(fixed)
-			if ok2 then
-				dgMem.lastCode = fixed
-				dgMem.corrections = (dgMem.corrections or 0) + 1
-				return (ar and "سبب المشكلة: خطأ تركيب/بناء جملة.\nالنسخة المصلحة:\n" or "Cause: syntax/structure error.\nFixed version:\n") .. "\n```lua\n" .. fixed .. "\n```"
-			end
-			return (ar and "ما قدرت أضمن إصلاح تلقائي كامل.\nالسبب الظاهر: " or "Could not fully auto-fix.\nApparent cause: ") .. tostring(err or err2) .. (ar and "\nالصق خطأ الكونسول أو وصف النتيجة المتوقعة لأعيد كتابته." or "\nPaste console error or expected behavior for a clean rewrite.")
-		end
-
-		if cat == "script_gen" then
-			local body = dgScriptTemplates(q, ar)
-			local code = dgExtractCode(body)
-			if code then dgMem.lastCode = code end
-			return body
-		end
-
-		local domain = dgDomainAnswer(cat, q, ar)
-		if domain then
-			return domain
-		end
-
-		local follow = ""
-		if dgMem.lastCat == "script_gen" or dgMem.lastCat == "script_fix" then
-			follow = ar and "\n\nإذا هذا تكملة لسكربت، الصق الكود أو وضّح التعديل." or "\n\nIf this continues a script, paste code or specify the change."
-		end
-		local fallback = ar
-			and "فهمت رسالتك. وضّح طلبك أكثر إذا تبي تفاصيل أدق — أقدر أساعد في أي موضوع (شرح، برمجة، روبلوكس، علم، إلخ) مو بس السكربتات."
-			or "Got your message. Clarify if you need more detail — I can help on any topic (explanation, programming, Roblox, science, etc.), not only scripts."
-		return fallback .. follow
+		return askGem(raw)
 	end
 
 	local function sendAiReq(chat, uMsg, tHandle)
 		local prov = cfg.provider
+		
+		if prov == "ZenixIVXAI" then
+			local gKey = ""
+			if cfg.useZenixAI then gKey = ZENIX_GEMINI_KEY else gKey = match(cfg.apiKeys.ZenixIVXAI or "", "^%s*(.-)%s*$") or "" end
+			if gKey == "" and cfg.useZenixAI and ZENIX_GEMINI_KEY ~= "" then gKey = ZENIX_GEMINI_KEY end
+			if gKey == "" and not cfg.useZenixAI then gKey = match(cfg.apiKeys.ZenixIVXAI or "", "^%s*(.-)%s*$") or "" end
+			local userText = (uMsg and uMsg.text) or ""
+			local function finishTest(replyText)
+				local am = { role = "assistant", text = replyText, provider = prov, model = ZenixGeminiModel }
+				local didResolve = false
+				if tHandle and tHandle.resolve then didResolve = pcall(tHandle.resolve, replyText, false, nil, am); if not didResolve and tHandle.destroy then pcall(tHandle.destroy) end end
+				if not didResolve and curChat == chat and st.phase == 2 then pcall(createMsgBubble, "Zenix IVX AI:", "", replyText, false, false, prov, nil, nil, nil, nil, am) end
+				pcall(function() chat.messages[#chat.messages + 1] = am; if uMsg then uMsg.images = nil end; pcall(saveChats, st.chats); if chat.job then chat.job = nil end; pcall(syncGen); if curChat ~= chat then setDot(chat, true); if st.notify then st.notify(chat, "d", 0) end end end)
+			end
+			if gKey == "" then finishTest("Enter your API Key in Settings, or turn ON Zenix IVX AI toggle."); return end
+			if userText == "" then finishTest("Write your question."); return end
+			if tHandle and tHandle.setTitle then local lowQ = lower(userText); if find(lowQ, "بيت", 1, true) or find(lowQ, "عنوان", 1, true) or find(lowQ, "مطعم", 1, true) or find(lowQ, "محل", 1, true) or find(lowQ, "مكان", 1, true) or find(lowQ, "place", 1, true) or find(lowQ, "restaurant", 1, true) then pcall(tHandle.setTitle, "Searching in Google Maps...") elseif find(lowQ, "سكربت", 1, true) or find(lowQ, "script", 1, true) then pcall(tHandle.setTitle, "Searching in BloxScript...") end end
+			spawn(function()
+				local lowQ2 = lower(userText)
+				local isScriptQ = find(lowQ2, "سكربت", 1, true) or (find(lowQ2, "script", 1, true) and (find(lowQ2, "search", 1, true) or find(lowQ2, "find", 1, true) or find(lowQ2, "best", 1, true) or find(lowQ2, "strongest", 1, true) or find(lowQ2, "keyless", 1, true) or find(lowQ2, "key system", 1, true) or find(lowQ2, "for ", 1, true)))
+				local isPlaceQ = find(lowQ2, "مطعم", 1, true) or find(lowQ2, "محل", 1, true) or find(lowQ2, "فندق", 1, true) or find(lowQ2, "كافيه", 1, true) or find(lowQ2, "مستشفى", 1, true) or find(lowQ2, "صيدلية", 1, true) or find(lowQ2, "عنوان", 1, true) or find(lowQ2, "restaurant", 1, true) or find(lowQ2, "hotel", 1, true) or find(lowQ2, "pharmacy", 1, true) or find(lowQ2, "address", 1, true)
+				if isScriptQ or isPlaceQ then local ok2, r2 = pcall(GetZenixResponse, userText); if ok2 and r2 and r2 ~= "" then finishTest(r2); return end end
+				local client = GeminiClient.new(gKey, ZenixGeminiModel, "medium", ZenixGeminiUrl)
+				local okG, reply = client:send(userText, ZenixIdentity())
+				if not okG or not reply or reply == "" then finishTest(zenixErrText(reply, userText)); return end
+				finishTest(reply)
+			end)
+			return
+		end
 		local key = match(cfg.apiKeys[prov] or "", "^%s*(.-)%s*$") or ""
 		local mdl = match(cfg.models[prov] or "", "^%s*(.-)%s*$") or ""
-		if mdl == "" then mdl = defModels[prov] or "gpt-4o-mini" end
+		if mdl == "" then mdl = defModels[prov] or ZenixGeminiModel end
 		local cUrl = match(cfg.customUrl or "", "^%s*(.-)%s*$") or ""
 
 		local ws = "Zenix/" .. chat.id .. "/workspace"
@@ -5034,69 +5159,9 @@ Style: helpful, clear, no filler, match user tone.]]
 			if job.h.alive() then
 				job.h.resolve("Stopped.", false, fl, am)
 			elseif viewing() then
-				createMsgBubble("AI (" .. mdl .. "):", "", "Stopped.", false, false, prov, th, nil, fl, nil, am)
+				createMsgBubble("Zenix IVX AI:", "", "Stopped.", false, false, prov, th, nil, fl, nil, am)
 			end
 			syncGen()
-		end
-
-		-- Zenix IVX AI local mode: no API key / no HTTP models
-		if prov == "DarkGPT" then
-			spawn(function()
-				-- FIX: pcall + hard deadline so Thinking can NEVER hang forever.
-				local function finish(replyText)
-					if job.stopped then return end
-					if type(replyText) ~= "string" or replyText == "" then
-						replyText = (uMsg and uMsg.text and uMsg.text:find("[\216-\219]")) and "وصلتني رسالتك. وضّح طلبك بكلمة زيادة وأنا أجاوبك بالتفصيل." or "Got your message. Add one more detail and I will answer in full detail."
-					end
-					local am = { role = "assistant", text = replyText, provider = prov, model = mdl }
-					chat.messages[#chat.messages + 1] = am
-					if uMsg then uMsg.images = nil end
-					pcall(saveChats, st.chats)
-					if chat.job == job then chat.job = nil end
-					syncGen()
-					if job.h.alive() then
-						pcall(job.h.resolve, replyText, false, nil, am)
-					elseif viewing() then
-						createMsgBubble("AI (" .. mdl .. "):", "", replyText, false, false, prov, nil, nil, nil, nil, am)
-					end
-					if curChat ~= chat then
-						setDot(chat, true)
-						if not pcall(SoundService.PlayLocalSound, SoundService, doneSfx) then pcall(doneSfx.Play, doneSfx) end
-						if st.notify then st.notify(chat, "d", 0) end
-					end
-				end
-				if job.stopped then return end
-				local userText = (uMsg and uMsg.text) or ""
-				local t0 = clock()
-				local deadline = t0 + DG_MAX_THINK -- 8 seconds MAX, then MUST answer
-				if job.h.setTitle then pcall(job.h.setTitle, "Analyzing...") end
-				-- THINKING LIMIT: was up to 6s + no deadline. Now max 2.5s of fake thinking.
-				local thinkFor = math.clamp(0.6 + (#userText / 180), 0.8, 2.5)
-				local steps = { "Reading message...", "Detecting category...", "Selecting expertise...", "Composing answer..." }
-				for i = 1, #steps do
-					if job.stopped then return end
-					if clock() >= deadline then break end
-					if job.h.step then
-						local okS, idx = pcall(job.h.step, steps[i], "")
-						if okS and job.h.stepDone then pcall(job.h.stepDone, idx, false) end
-					end
-					if job.h.setTitle then pcall(job.h.setTitle, steps[i]) end
-					task.wait(math.min(thinkFor / #steps, math.max(0, deadline - clock())))
-				end
-				if job.stopped then return end
-				-- pcall: if GetDarkGPTResponse ever errors, we STILL answer instead of hanging.
-				local okR, reply = pcall(GetDarkGPTResponse, userText)
-				if not okR or type(reply) ~= "string" or reply == "" then
-					local ar = userText:find("[\216-\219]") ~= nil
-					reply = ar and ("وصل سؤالك: \"" .. userText .. "\"\n\nأقدر أساعدك في أي موضوع (شرح، برمجة، روبلوكس، علم، سكربتات). وضّح طلبك بكلمة زيادة وأنا أعطيك الجواب الكامل + كود إذا تبي.") or ("Got your question: \"" .. userText .. "\"\n\nI can help with any topic (explanation, programming, Roblox, science, scripts). Add one more detail and I will give the full answer + code if you want.")
-				end
-				local elapsed = math.floor((clock() - t0) * 10 + 0.5) / 10
-				if job.h.setTitle then pcall(job.h.setTitle, string.format("Thought for %.1fs", math.min(elapsed, DG_MAX_THINK))) end
-				if clock() < deadline then task.wait(math.min(0.2, deadline - clock())) end
-				if job.stopped then return end
-				finish(reply)
-			end)
-			return
 		end
 
 		if prov ~= "Custom" and key == "" then
@@ -5117,13 +5182,13 @@ Style: helpful, clear, no filler, match user tone.]]
 			end
 			local steps, thought = {}, job.thought
 			local apiStart = clock()
-			local apiRetries = 0 -- FIX: stop infinite continue-loop on cache/effort/tool errors
+			local apiRetries = 0 
 			local useTools, useCacheKey = true, (prov == "ChatGPT")
 			local ex = match(cfg.sysExtra or "", "^%s*(.-)%s*$") or ""
 			ex = ex ~= "" and ("\n\nUser instructions:\n" .. ex) or ""
 			local sysT, sysP = toolSys .. "\nWS: " .. ws .. (st.skillsPrompt and st.skillsPrompt() or "") .. ex, sysPrompt .. ex
 			while true do
-				-- FIX: HARD LIMIT - if tool loop runs too long / too many steps, force final answer, never loop forever.
+				
 				if clock() - apiStart > DG_MAX_API_TIME then
 					fail(true, "Warning — Thinking Timeout", "AI took too long (60s limit). Try a shorter question or click Retry.")
 					return
@@ -5147,26 +5212,26 @@ Style: helpful, clear, no filler, match user tone.]]
 
 				if code ~= 200 and useCacheKey and code >= 400 and code < 500 and type(rBody) == "string" and find(lower(rBody), "prompt_cache_key", 1, true) then
 					useCacheKey = false
-					apiRetries = apiRetries + (1)
+					apiRetries += 1
 					if apiRetries > DG_MAX_RETRIES then fail(false, "Error — Request Failed", "Cache setting rejected repeatedly. Try another model.") return end
-					do end
+					continue
 				end
 
 				if code ~= 200 and effort and code >= 400 and code < 500 and code ~= 401 and code ~= 403 and code ~= 429 and type(rBody) == "string" then
 					local lb = lower(rBody)
 					if find(lb, "reason", 1, true) or find(lb, "effort", 1, true) or find(lb, "thinking", 1, true) or find(lb, "budget", 1, true) or find(lb, "output_config", 1, true) then
 						effort = nil
-						apiRetries = apiRetries + (1)
+						apiRetries += 1
 						if apiRetries > DG_MAX_RETRIES then fail(false, "Error — Request Failed", "Thinking/effort setting rejected repeatedly. Try another model.") return end
-						do end
+						continue
 					end
 				end
 
 				if code ~= 200 and useTools and #steps == 0 and code >= 400 and code < 500 and code ~= 401 and code ~= 403 and code ~= 404 and code ~= 429 and type(rBody) == "string" and (find(lower(rBody), "tool", 1, true) or find(lower(rBody), "function", 1, true)) then
 					useTools = false
-					apiRetries = apiRetries + (1)
+					apiRetries += 1
 					if apiRetries > DG_MAX_RETRIES then fail(false, "Error — Request Failed", "Tool setting rejected repeatedly. Try another model.") return end
-					do end
+					continue
 				end
 
 				if code == 200 then
@@ -5206,7 +5271,7 @@ Style: helpful, clear, no filler, match user tone.]]
 							if job.h.alive() then
 								job.h.resolve(reply, false, fl, am)
 							elseif viewing() then
-								createMsgBubble("AI (" .. mdl .. "):", "", reply, false, false, prov, th, nil, fl, nil, am)
+								createMsgBubble("Zenix IVX AI:", "", reply, false, false, prov, th, nil, fl, nil, am)
 							end
 							if curChat ~= chat then
 								setDot(chat, true)
@@ -5259,7 +5324,7 @@ Style: helpful, clear, no filler, match user tone.]]
 	end
 
 	local function clearMsgs()
-		chatGen = chatGen + (1)
+		chatGen += 1
 		tClear(pending); tClear(st.thinkLabels); tClear(st.aiAvIcons); tClear(st.typewriters)
 		local ch = chatScroll:GetChildren()
 		for i = 1, #ch do if ch[i]:IsA("Frame") then ch[i]:Destroy() end end
@@ -5269,7 +5334,7 @@ Style: helpful, clear, no filler, match user tone.]]
 	end
 
 	local zenixLabel, textContainer, helloLabel, exclaimLabel, zenixSpacer = st.zenixLabel, st.textContainer, st.helloLabel, st.exclaimLabel, st.zenixSpacer
-	local tHome, tTop = u2(0.5, 0, 0.42, 0), u2(0.5, 0, 0, 18)
+	local tHome, tTop = u2(0.5, 0, 0.42, 0), u2(1, -46, 0, 18)
 	local gOut, gIn = tFreeze({ TextTransparency = 1 }), tFreeze({ TextTransparency = 0 })
 	local moveOut = tw(zenixLabel, twMid, { Position = tTop, TextSize = 15 })
 	local moveIn
@@ -5284,7 +5349,7 @@ Style: helpful, clear, no filler, match user tone.]]
 				if m.role == "assistant" then
 					local mp = m.provider or cProv
 					local mm = m.model or cfg.models[mp] or defModels[mp] or mp
-					createMsgBubble("AI (" .. mm .. "):", "", m.text, false, isInst, mp, m.tools, nil, m.files, isInst, m)
+					createMsgBubble("Zenix IVX AI:", "", m.text, false, isInst, mp, m.tools, nil, m.files, isInst, m)
 				else
 					createMsgBubble(pName, pThumb, m.text, true, isInst, nil, nil, m.img, nil, isInst)
 					if not isInst and m.needsReply then
@@ -5342,7 +5407,7 @@ Style: helpful, clear, no filler, match user tone.]]
 	end
 
 	local function playOut()
-		st.phase, st.fadeStep = 1, math.floor(((clock() * 60)) / (1))
+		st.phase, st.fadeStep = 1, (clock() * 60) // 1
 		local mp, ms, bp, bs = mainFrame.AbsolutePosition, mainFrame.AbsoluteSize, zenixLabel.AbsolutePosition, zenixLabel.AbsoluteSize
 		local home = u2(0.5, (bp.X + bs.X * 0.5) - (mp.X + ms.X * 0.5), 0.42, (bp.Y + bs.Y * 0.5) - (mp.Y + ms.Y * 0.42))
 		if home ~= tHome or not moveIn then
@@ -5361,7 +5426,7 @@ Style: helpful, clear, no filler, match user tone.]]
 
 	local function playIn()
 		if st.phase ~= 2 or not moveIn then return end
-		st.phase, st.fadeStep = 3, math.floor(((clock() * 60)) / (1))
+		st.phase, st.fadeStep = 3, (clock() * 60) // 1
 		chatScroll.Visible = false
 		st.exclaimGradient.Color = st.introSeq
 		eShim:Play()
@@ -5390,7 +5455,7 @@ Style: helpful, clear, no filler, match user tone.]]
 	local selFont, selSeq = Font.new(interThin.Family, Enum.FontWeight.Light, Enum.FontStyle.Normal), cSeq(selBar, pink)
 	local chevOn, chevOff = u2(1, 15, 0.5, 0), u2(1, 7, 0.5, 0)
 	local function addChatRow(titleTxt, initMsgs, provName, anim, chatId)
-		cCount = cCount + (1)
+		cCount += 1
 		local chat = { id = (type(chatId) == "string" and chatId ~= "") and chatId or newUuid(), title = titleTxt, provider = provName or cfg.provider, messages = initMsgs or {} }
 		st.chats[#st.chats + 1] = chat
 		local row = iNew("TextButton")
@@ -5479,7 +5544,7 @@ Style: helpful, clear, no filler, match user tone.]]
 										for k = 1, #ql do
 											local v = tonumber(rq.a[k])
 											if not v or v < 1 or v > #ql[k].o then an = nil; break end
-											an[k] = math.floor((v) / (1))
+											an[k] = v // 1
 										end
 									end
 									qs = { t = type(rq.t) == "string" and rq.t or "Quick questions", q = ql, a = an }
@@ -5603,7 +5668,7 @@ Style: helpful, clear, no filler, match user tone.]]
 			local n = 0
 			for i = 1, #list do
 				local d = list[i]
-				if d[2] ~= tok and n < 6 then n = n + (1); sugData[n] = d end
+				if d[2] ~= tok and n < 6 then n += 1; sugData[n] = d end
 			end
 			if n == 0 then hideSug() return end
 			for i = 1, 6 do
@@ -5615,7 +5680,7 @@ Style: helpful, clear, no filler, match user tone.]]
 			popTo(sugFrame, sugStroke, 210, n * 20 + 6, true)
 		end
 		st.sugConn = promptBox:GetPropertyChangedSignal("Text"):Connect(function()
-			sugGen = sugGen + (1)
+			sugGen += 1
 			if not find(promptBox.Text, "@", 1, true) then
 				hideSug()
 				return
@@ -5701,7 +5766,7 @@ Style: helpful, clear, no filler, match user tone.]]
 				nSub.Position, nSub.Size = u2o(47 + sw, 21), u2(1, -165 - sw, 0, 13)
 				nPri.Text = "Answer"
 			else
-				nTl.Text, segBox.Visible = "Zenix IVX AI finished", false
+				nTl.Text, segBox.Visible = "Zenix AI finished", false
 				nSub.Position, nSub.Size = u2o(41, 21), u2(1, -159, 0, 13)
 				nPri.Text = "Open"
 			end
@@ -5846,7 +5911,7 @@ Style: helpful, clear, no filler, match user tone.]]
 		local function height()
 			local h, n = 8, 0
 			for _, it in { addBtn, remBtn, urlBox, status } do
-				if it.Visible then h = h + (it.Size.Y.Offset); n = n + (1)end
+				if it.Visible then h += it.Size.Y.Offset; n += 1 end
 			end
 			return h + max(0, n - 1) * 2
 		end
@@ -5948,23 +6013,23 @@ Style: helpful, clear, no filler, match user tone.]]
 			end
 			if not T2 then
 				T2 = tCreate(4096)
-				for i = 0, 4095 do T2[i + 1] = byte(A, math.floor((i) / (64)) + 1) + byte(A, i % 64 + 1) * 256 end
+				for i = 0, 4095 do T2[i + 1] = byte(A, i // 64 + 1) + byte(A, i % 64 + 1) * 256 end
 			end
 			local full = n - n % 3
-			local out, o, t0 = bCreate(math.floor(((n + 2)) / (3)) * 4), 0, clock()
+			local out, o, t0 = bCreate((n + 2) // 3 * 4), 0, clock()
 			for i = 1, full, 3 do
 				local a, b, c = byte(data, i, i + 2)
 				local v = a * 65536 + b * 256 + c
-				bW16(out, o, T2[math.floor((v) / (4096)) + 1])
+				bW16(out, o, T2[v // 4096 + 1])
 				bW16(out, o + 2, T2[v % 4096 + 1])
-				o = o + (4)
+				o += 4
 				if i % 12288 == 1 and clock() - t0 > 0.004 then tWait(); t0 = clock() end
 			end
 			local r = n - full
 			if r > 0 then
 				local v = byte(data, full + 1) * 65536 + (r == 2 and byte(data, full + 2) * 256 or 0)
-				bW16(out, o, T2[math.floor((v) / (4096)) + 1])
-				bW8(out, o + 2, r == 2 and byte(A, math.floor(((v % 4096)) / (64)) + 1) or 61)
+				bW16(out, o, T2[v // 4096 + 1])
+				bW8(out, o + 2, r == 2 and byte(A, (v % 4096) // 64 + 1) or 61)
 				bW8(out, o + 3, 61)
 			end
 			return bStr(out)
@@ -5977,7 +6042,7 @@ Style: helpful, clear, no filler, match user tone.]]
 		end
 		local maxBytes = 4 * 1024 * 1024
 		local function fetchImage(url)
-			gen = gen + (1)
+			gen += 1
 			local g = gen
 			setStatus("Downloading...", false)
 			spawn(function()
@@ -6022,7 +6087,7 @@ Style: helpful, clear, no filler, match user tone.]]
 			urlBox:CaptureFocus()
 		end)
 		local function removeAttach()
-			gen = gen + (1)
+			gen += 1
 			st.attach = nil
 			refresh()
 			setOpen(false)
@@ -6053,27 +6118,31 @@ end)()
 local dragStartConn, cleanupDrag
 do
 	local mb1, mmv, tch = Enum.UserInputType.MouseButton1, Enum.UserInputType.MouseMovement, Enum.UserInputType.Touch
-	local actIn, mvConn, edConn
+	local actIn, mvConn, edConn, disc
 	local sx, sy, pxs, pxo, pys, pyo = 0, 0, 0, 0, 0, 0
 
 	local function onMove(inp)
+		if st.zenixResizing then disc(); return end
 		if inp == actIn or (inp.UserInputType == mmv and actIn and actIn.UserInputType == mb1) then
 			local p = inp.Position
 			mainFrame.Position = u2(pxs, pxo + (p.X - sx), pys, pyo + (p.Y - sy))
 		end
 	end
-	local function disc()
+	disc = function()
 		actIn = nil
+		st.zenixDragging = false
 		if mvConn then mvConn:Disconnect(); mvConn = nil end
 		if edConn then edConn:Disconnect(); edConn = nil end
 	end
 	cleanupDrag = disc
 
 	dragStartConn = mainFrame.InputBegan:Connect(function(inp)
-		if actIn then return end
+		if actIn or st.zenixResizing then return end
 		local it = inp.UserInputType
 		if it ~= mb1 and it ~= tch then return end
+		if inp.Position.X >= mainFrame.AbsolutePosition.X + mainFrame.AbsoluteSize.X - 34 and inp.Position.Y >= mainFrame.AbsolutePosition.Y + mainFrame.AbsoluteSize.Y - 34 then return end
 		actIn = inp
+		st.zenixDragging = true
 		sx, sy = inp.Position.X, inp.Position.Y
 		local fp = mainFrame.Position
 		pxs, pxo, pys, pyo = fp.X.Scale, fp.X.Offset, fp.Y.Scale, fp.Y.Offset
@@ -6081,6 +6150,239 @@ do
 		edConn = UserInputService.InputEnded:Connect(function(e) if e == actIn then disc() end end)
 	end)
 end
+
+
+;(function()
+	local haloGradients = {}
+	local function applyMetallicBorder(parentElement, thickness)
+		local stroke = iNew("UIStroke")
+		stroke.Color = white
+		stroke.Thickness = (thickness or 2.5) * 0.7
+		stroke.ApplyStrokeMode = bMode
+		stroke.LineJoinMode = rJoin
+		stroke.Parent = parentElement
+		local gradient = iNew("UIGradient")
+		gradient.Color = cSeq({ cKp(0, white), cKp(0.25, Color3.fromRGB(120, 120, 120)), cKp(0.5, black), cKp(0.75, Color3.fromRGB(120, 120, 120)), cKp(1, white) })
+		gradient.Rotation = randInt(0, 359)
+		gradient.Parent = stroke
+		haloGradients[#haloGradients + 1] = gradient
+		return stroke, gradient
+	end
+	local absSize = mainFrame.AbsoluteSize
+	for _, child in ipairs(mainFrame:GetChildren()) do
+		if child:IsA("UIAspectRatioConstraint") or child:IsA("UISizeConstraint") then child:Destroy() end
+	end
+	if absSize.X > 0 and absSize.Y > 0 then mainFrame.Size = u2o(absSize.X, absSize.Y) end
+	local mainCorner = mainFrame:FindFirstChildOfClass("UICorner")
+	if mainCorner then mainCorner.CornerRadius = u1(0, 20) end
+	local mainStroke = mainFrame:FindFirstChildOfClass("UIStroke")
+	if mainStroke then
+		mainStroke.Color = white
+		mainStroke.Thickness = 1.7
+		mainStroke.Transparency = 0
+		mainStroke.ApplyStrokeMode = bMode
+		mainStroke.LineJoinMode = rJoin
+		local mainStrokeGrad = mainStroke:FindFirstChildOfClass("UIGradient")
+		if not mainStrokeGrad then mainStrokeGrad = iNew("UIGradient"); mainStrokeGrad.Parent = mainStroke end
+		mainStrokeGrad.Color = cSeq({ cKp(0, black), cKp(0.5, white), cKp(1, black) })
+		mainStrokeGrad.Rotation = 0
+		haloGradients[#haloGradients + 1] = mainStrokeGrad
+	end
+	local shadowPad = 48
+	local shadow = iNew("ImageLabel")
+	shadow.Name, shadow.AnchorPoint, shadow.BackgroundTransparency, shadow.BorderSizePixel = rand(), cAnc, 1, 0
+	shadow.Position = mainFrame.Position
+	shadow.Size = u2o(mainFrame.AbsoluteSize.X + shadowPad, mainFrame.AbsoluteSize.Y + shadowPad)
+	shadow.ZIndex = 0
+	shadow.Image = "rbxthumb://type=Asset&id=17290899982&w=420&h=420"
+	shadow.ImageColor3 = black
+	shadow.Visible = mainFrame.Visible
+	shadow.Parent = screenGui
+	st.zenixShadow = shadow
+	pcall(function()
+		mainFrame:GetPropertyChangedSignal("Size"):Connect(function() shadow.Size = u2o(mainFrame.AbsoluteSize.X + shadowPad, mainFrame.AbsoluteSize.Y + shadowPad) end)
+		mainFrame:GetPropertyChangedSignal("Position"):Connect(function() shadow.Position = mainFrame.Position end)
+		mainFrame:GetPropertyChangedSignal("Visible"):Connect(function() shadow.Visible = mainFrame.Visible end)
+	end)
+	local glowLine = iNew("Frame")
+	glowLine.Name, glowLine.AnchorPoint, glowLine.Position, glowLine.Size = rand(), v2(0.5, 0), u2(0.5, 0, 0, 0), u2(0.7, 0, 0, 1)
+	glowLine.BackgroundColor3, glowLine.BackgroundTransparency, glowLine.BorderSizePixel, glowLine.ZIndex = white, 0.5, 0, 3
+	glowLine.Parent = mainFrame
+	local glowGrad = iNew("UIGradient")
+	glowGrad.Color = cSeq({ cKp(0, Color3.fromRGB(168, 85, 247)), cKp(0.5, white), cKp(1, Color3.fromRGB(168, 85, 247)) })
+	glowGrad.Transparency = nSeq({ nKp(0, 1), nKp(0.5, 0.3), nKp(1, 1) })
+	glowGrad.Parent = glowLine
+	st.zenixGlowLine = glowLine
+	mainFrame.MouseEnter:Connect(function()
+		if mainStroke then tw(mainStroke, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Transparency = 0.2 }):Play() end
+		tw(glowLine, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = 0.2 }):Play()
+	end)
+	mainFrame.MouseLeave:Connect(function()
+		if mainStroke then tw(mainStroke, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Transparency = 0 }):Play() end
+		tw(glowLine, TweenInfo.new(0.35, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { BackgroundTransparency = 0.5 }):Play()
+	end)
+	local resizeHandle = iNew("ImageButton")
+	resizeHandle.Name, resizeHandle.Size, resizeHandle.Position, resizeHandle.AnchorPoint = rand(), u2o(14, 14), u2(1, -2, 1, -2), v2(1, 1)
+	resizeHandle.BackgroundColor3, resizeHandle.BackgroundTransparency = Color3.fromRGB(20, 20, 20), 0.75
+	resizeHandle.Image = "rbxthumb://type=Asset&id=122410949695631&w=420&h=420"
+	resizeHandle.ImageColor3, resizeHandle.ZIndex, resizeHandle.Active, resizeHandle.AutoButtonColor = white, 200, true, false
+	resizeHandle.Parent = mainFrame
+	local rhCorner = iNew("UICorner")
+	rhCorner.CornerRadius, rhCorner.Parent = u1(1, 0), resizeHandle
+	local grip = iNew("TextLabel")
+	grip.Name, grip.Size, grip.BackgroundTransparency, grip.Text, grip.TextColor3, grip.TextSize, grip.FontFace, grip.ZIndex = rand(), u2s(1, 1), 1, "⋰", white, 9, interThin, 201
+	grip.Parent = resizeHandle
+	local resizeHitbox = iNew("TextButton")
+	resizeHitbox.Name, resizeHitbox.Size, resizeHitbox.Position, resizeHitbox.AnchorPoint = rand(), u2o(28, 28), u2(1, -1, 1, -1), v2(1, 1)
+	resizeHitbox.BackgroundTransparency, resizeHitbox.Text, resizeHitbox.Active, resizeHitbox.ZIndex = 1, "", true, 201
+	resizeHitbox.Parent = mainFrame
+	st.zenixResizeHandle, st.zenixResizeHitbox = resizeHandle, resizeHitbox
+	local resizing = false
+	local resizeStartPos, resizeStartSize, targetW, targetH, resizeConn, resizeInput = nil, nil, nil, nil, nil, nil
+	local function setMainSize(nx, ny)
+		mainFrame.Size = u2o(nx, ny)
+	end
+	local function startResize(input)
+		if resizing then return end
+		if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+		resizing = true
+		st.zenixResizing = true
+		resizeInput = input
+		resizeStartPos = input.Position
+		resizeStartSize = mainFrame.AbsoluteSize
+		targetW, targetH = resizeStartSize.X, resizeStartSize.Y
+		resizeHandle.BackgroundTransparency = 0.25
+		if resizeConn then resizeConn:Disconnect() end
+		resizeConn = RunService.RenderStepped:Connect(function(dt)
+			if not resizing or not targetW then return end
+			local k = 1 - math.exp(-(dt or 0.0083) * 22)
+			local cur = mainFrame.Size
+			setMainSize(cur.X.Offset + (targetW - cur.X.Offset) * k, cur.Y.Offset + (targetH - cur.Y.Offset) * k)
+		end)
+	end
+	resizeHitbox.InputBegan:Connect(startResize)
+	resizeHandle.InputBegan:Connect(startResize)
+	UserInputService.InputChanged:Connect(function(input)
+		if resizing and resizeStartPos and ((resizeInput and resizeInput.UserInputType == Enum.UserInputType.Touch and input == resizeInput) or (resizeInput and resizeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)) then
+			local delta = input.Position - resizeStartPos
+			local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or v2(860, 640)
+			local maxW = max(300, min(860, vp.X - 16))
+			local maxH = max(220, min(640, vp.Y - 16))
+			targetW = math.clamp(resizeStartSize.X + delta.X * 2, 288, maxW)
+			targetH = math.clamp(resizeStartSize.Y + delta.Y * 2, 180, maxH)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if resizing and input == resizeInput then
+			if targetW and targetH then setMainSize(targetW, targetH) end
+			resizing = false
+			st.zenixResizing = false
+			resizeInput = nil
+			resizeHandle.BackgroundTransparency = 0.75
+			if resizeConn then resizeConn:Disconnect(); resizeConn = nil end
+		end
+	end)
+	local toggleContainer = iNew("Frame")
+	toggleContainer.Name, toggleContainer.Size, toggleContainer.Position = rand(), u2o(48, 48), u2(0.02, 0, 0.28, 0)
+	toggleContainer.BackgroundTransparency, toggleContainer.BorderSizePixel, toggleContainer.ClipsDescendants, toggleContainer.Visible, toggleContainer.ZIndex = 1, 0, false, true, 50
+	toggleContainer.Parent = screenGui
+	local toggleGlow = iNew("Frame")
+	toggleGlow.Name, toggleGlow.Size, toggleGlow.Position, toggleGlow.AnchorPoint = rand(), u2o(62, 62), u2s(0.5, 0.5), cAnc
+	toggleGlow.BackgroundColor3, toggleGlow.BackgroundTransparency, toggleGlow.BorderSizePixel, toggleGlow.ZIndex = black, 0.75, 0, 48
+	toggleGlow.Parent = toggleContainer
+	local tgCorner = iNew("UICorner")
+	tgCorner.CornerRadius, tgCorner.Parent = u1(0, 18), toggleGlow
+	local toggleButton = iNew("ImageButton")
+	toggleButton.Name, toggleButton.Size, toggleButton.Position = rand(), u2s(1, 1), u2o(0, 0)
+	toggleButton.BackgroundTransparency, toggleButton.BackgroundColor3 = 0, Color3.fromRGB(14, 14, 14)
+	toggleButton.Image = "rbxthumb://type=Asset&id=134417014571137&w=420&h=420"
+	toggleButton.ScaleType, toggleButton.ZIndex, toggleButton.AutoButtonColor, toggleButton.Visible = Enum.ScaleType.Fit, 50, false, true
+	toggleButton.ClipsDescendants, toggleButton.ImageTransparency = false, 0
+	toggleButton.Parent = toggleContainer
+	local tbCorner = iNew("UICorner")
+	tbCorner.CornerRadius, tbCorner.Parent = u1(0, 18), toggleButton
+	applyMetallicBorder(toggleButton, 1.2)
+	st.zenixToggleContainer, st.zenixToggleButton, st.zenixToggleGlow = toggleContainer, toggleButton, toggleGlow
+	toggleButton.MouseEnter:Connect(function() toggleButton.BackgroundTransparency = 0; toggleButton.ImageTransparency = 0 end)
+	toggleButton.MouseLeave:Connect(function() toggleButton.BackgroundTransparency = 0; toggleButton.ImageTransparency = 0 end)
+	local toggleDragging, toggleInput, toggleStartPos, toggleDragStart = false, nil, nil, nil
+	local toggleClickTimer, toggleTime, hubClosing = 0, 0, false
+	local toggleTargetPos = toggleContainer.Position
+	local toggleVel = v2(0, 0)
+	local togglePrevOffset = v2(toggleContainer.Position.X.Offset, toggleContainer.Position.Y.Offset)
+	toggleButton.InputBegan:Connect(function(input)
+		if not toggleDragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1) then
+			toggleDragging = true
+			toggleInput = input
+			toggleStartPos = toggleContainer.Position
+			toggleDragStart = input.Position
+			toggleClickTimer = clock()
+			toggleVel = v2(0, 0)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if toggleDragging and input == toggleInput then
+			local delta = input.Position - toggleDragStart
+			toggleTargetPos = u2(toggleStartPos.X.Scale, toggleStartPos.X.Offset + delta.X, toggleStartPos.Y.Scale, toggleStartPos.Y.Offset + delta.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if toggleDragging and input == toggleInput then
+			toggleDragging = false
+			toggleInput = nil
+			if (input.Position - toggleDragStart).Magnitude < 15 or (clock() - toggleClickTimer) < 0.2 then
+				if mainFrame.Visible then
+					if hubClosing then return end
+					hubClosing = true
+					local fullSize = mainFrame.Size
+					tw(mainFrame, TweenInfo.new(0.4, Enum.EasingStyle.Quint, Enum.EasingDirection.In), { Size = u2o(fullSize.X.Offset, 22) }):Play()
+					delay(0.42, function() mainFrame.Visible = false; mainFrame.Size = fullSize; hubClosing = false end)
+				else
+					local fullSize2 = mainFrame.Size
+					mainFrame.Visible = true
+					mainFrame.Size = u2o(fullSize2.X.Offset, 22)
+					tw(mainFrame, TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Size = fullSize2 }):Play()
+				end
+			end
+		end
+	end)
+	st.zenixFxConn = RunService.RenderStepped:Connect(function(dt)
+		if not toggleContainer.Parent then
+			if st.zenixFxConn then st.zenixFxConn:Disconnect(); st.zenixFxConn = nil end
+			return
+		end
+		local d = dt or 0.016
+		if d <= 0 then d = 0.016 end
+		if d > 0.05 then d = 0.05 end
+		toggleTime = toggleTime + d
+		for i = #haloGradients, 1, -1 do
+			local gradient = haloGradients[i]
+			if gradient and gradient.Parent then gradient.Rotation = (gradient.Rotation + (100 * d)) % 360 else tRemove(haloGradients, i) end
+		end
+		local breath = math.sin(toggleTime * 2.5)
+		toggleGlow.BackgroundTransparency = 0.75 + breath * 0.12
+		local gs = 62 * (1 + breath * 0.03)
+		toggleGlow.Size = u2o(gs, gs)
+		if toggleDragging then
+			toggleContainer.Position = toggleContainer.Position:Lerp(toggleTargetPos, math.clamp(d * 25, 0, 1))
+			local curOff = v2(toggleContainer.Position.X.Offset, toggleContainer.Position.Y.Offset)
+			toggleVel = (curOff - togglePrevOffset) / d
+			togglePrevOffset = curOff
+		elseif toggleVel.Magnitude > 0.5 then
+			toggleVel = toggleVel * (0.90 ^ (d * 60))
+			local nx = toggleTargetPos.X.Offset + toggleVel.X * d
+			local ny = toggleTargetPos.Y.Offset + toggleVel.Y * d
+			local sx = math.clamp(toggleTargetPos.X.Scale, 0, 0.92)
+			local sy = math.clamp(toggleTargetPos.Y.Scale, 0, 0.92)
+			toggleTargetPos = u2(sx, nx, sy, ny)
+			toggleContainer.Position = toggleContainer.Position:Lerp(toggleTargetPos, math.clamp(d * 25, 0, 1))
+			togglePrevOffset = v2(toggleContainer.Position.X.Offset, toggleContainer.Position.Y.Offset)
+		else
+			toggleVel = v2(0, 0)
+			togglePrevOffset = v2(toggleContainer.Position.X.Offset, toggleContainer.Position.Y.Offset)
+		end
+	end)
+end)()
 
 local renderConn, phAlive, phThread
 do
@@ -6091,7 +6393,7 @@ do
 	local tLabels, tws, offs = st.thinkLabels, st.typewriters, st.offsets
 	local totDur = st.totalDur
 
-	--!snv:jit_max
+	
 	local function onRender()
 		local now = clock()
 		local lCnt = #tLabels
@@ -6113,7 +6415,7 @@ do
 			return
 		end
 
-		local step = math.floor(((now * 60)) / (1))
+		local step = (now * 60) // 1
 		if step == lastStep then return end
 		lastStep = step
 
@@ -6151,7 +6453,7 @@ do
 		st.ensureAnim()
 	end
 
-	local pre, idle = "Zenix IVX, build me", "Zenix IVX AI, build me..."
+	local pre, idle = "Zenix, build me", "Zenix AI, build me..."
 	local suffs = {
 		" an advanced ESP.", " a fly GUI.", " a WalkSpeed slider.", " a JumpPower slider.",
 		" a gravity slider.", " a max zoom slider.", " a very cool GUI.", " an auto-farm.",
@@ -6218,64 +6520,7 @@ do
 		st.plusConn:Disconnect()
 		st.plusFocusConn:Disconnect()
 		dragStartConn:Disconnect()
+		if st.zenixFxConn then st.zenixFxConn:Disconnect(); st.zenixFxConn = nil end
 		cleanupDrag()
 	end)
-end
-end)
-if not _zenixMainOk then
- pcall(function()
-  if warn then warn("[Zenix] main failed, showing fallback: " .. tostring(_zenixMainErr)) end
-  local _g = game
-  if not _g then return end
-  local _plrs = nil
-  pcall(function() _plrs = _g:GetService("Players") end)
-  if not _plrs then return end
-  local _lp = nil
-  pcall(function() _lp = _plrs.LocalPlayer end)
-  if not _lp then return end
-  local _pg = nil
-  pcall(function() _pg = _lp:FindFirstChildOfClass("PlayerGui") end)
-  if not _pg then pcall(function() _pg = _lp:WaitForChild("PlayerGui", 5) end) end
-  if not _pg then return end
-  local _sg = nil
-  pcall(function() _sg = Instance.new("ScreenGui") end)
-  if not _sg then return end
-  pcall(function() _sg.Name = "ZenixFallback" end)
-  pcall(function() _sg.ResetOnSpawn = false end)
-  pcall(function() _sg.Parent = _pg end)
-  local _fr = nil
-  pcall(function() _fr = Instance.new("Frame") end)
-  if not _fr then return end
-  pcall(function() _fr.Size = UDim2.new(0.9, 0, 0, 220) end)
-  pcall(function() _fr.Position = UDim2.new(0.05, 0, 0.3, 0) end)
-  pcall(function() _fr.BackgroundColor3 = Color3.new(0.1, 0.1, 0.1) end)
-  pcall(function() _fr.Parent = _sg end)
-  local _tb = nil
-  pcall(function() _tb = Instance.new("TextBox") end)
-  if _tb then
-   pcall(function() _tb.Size = UDim2.new(0.9, 0, 0, 40) end)
-   pcall(function() _tb.Position = UDim2.new(0.05, 0, 0.1, 0) end)
-   pcall(function() _tb.PlaceholderText = "اكتب سؤالك هنا..." end)
-   pcall(function() _tb.Text = "" end)
-   pcall(function() _tb.Parent = _fr end)
-  end
-  local _btn = nil
-  pcall(function() _btn = Instance.new("TextButton") end)
-  local _lbl = nil
-  pcall(function() _lbl = Instance.new("TextLabel") end)
-  if _lbl then
-   pcall(function() _lbl.Size = UDim2.new(0.9, 0, 0, 80) end)
-   pcall(function() _lbl.Position = UDim2.new(0.05, 0, 0.55, 0) end)
-   pcall(function() _lbl.Text = "Zenix شغال (وضع بديل) - اكتب سؤالك واضغط اسأل" end)
-   pcall(function() _lbl.TextWrapped = true end)
-   pcall(function() _lbl.Parent = _fr end)
-  end
-  if _btn and _tb and _lbl then
-   pcall(function() _btn.Size = UDim2.new(0.9, 0, 0, 30) end)
-   pcall(function() _btn.Position = UDim2.new(0.05, 0, 0.35, 0) end)
-   pcall(function() _btn.Text = "اسأل" end)
-   pcall(function() _btn.Parent = _fr end)
-   pcall(function() _btn.Activated:Connect(function() pcall(function() local _q = _tb.Text or "" local _ans = "اكتب سؤال" pcall(function() if type(GetDarkGPTResponse) == "function" then local _ok2, _res2 = pcall(GetDarkGPTResponse, _q) if _ok2 and type(_res2) == "string" and _res2 ~= "" then _ans = _res2 end end end) pcall(function() _lbl.Text = _ans end) end) end) end)
-  end
- end)
 end
